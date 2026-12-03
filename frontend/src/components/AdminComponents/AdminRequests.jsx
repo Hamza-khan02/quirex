@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import NavBar from '../landingComponents/NavBar';
+import PageHeader from '../common/PageHeader';
 import { api } from '../../config/api';
 import { formatPrice, REQUEST_STATUS, STATUS_LABELS, requestTypeLabel } from '../../config/property';
 
@@ -70,10 +71,9 @@ const AdminRequests = () => {
   return (
     <div>
       <NavBar />
-      <div className="row">
-        <div className="col-sm-1"></div>
-        <div className="col-sm-10">
-          <h1 className='text-center text-danger'>Buy &amp; Rent Requests</h1>
+      <PageHeader eyebrow="Admin" title="Buy & Rent Requests" subtitle="Approve or reject what users have asked to buy or rent." />
+      <div className="dh-container py-5">
+        <div>
 
           <div className="d-flex flex-wrap justify-content-center gap-2 my-3" role="group" aria-label="Filter requests">
             {FILTERS.map((filter) => (
@@ -139,7 +139,6 @@ const AdminRequests = () => {
           </div>
           {loaded && list.length == 0 && <p className='text-center'>No requests here.</p>}
         </div>
-        <div className="col-sm-1"></div>
       </div>
     </div>
   );

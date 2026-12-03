@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import NavBar from '../landingComponents/NavBar'
+import PageHeader from '../common/PageHeader';
 import Swal from 'sweetalert2';
 import { api, getImageUrl } from '../../config/api';
 import { formatPrice } from '../../config/property';
@@ -40,10 +41,9 @@ const AdminSoldProperty = () => {
   return (
     <div>
       <NavBar />
-      <div className="row">
-        <div className="col-sm-1"></div>
-        <div className="col-sm-10">
-          <h1 className='text-center text-danger'>Sold &amp; Rented Properties</h1>
+      <PageHeader eyebrow="Admin" title="Sold & Rented Properties" subtitle="Every completed deal and who it went to." />
+      <div className="dh-container py-5">
+        <div>
           <div className="table-responsive">
             <table className='table align-middle'>
               <thead className='table table-dark'>
@@ -85,7 +85,6 @@ const AdminSoldProperty = () => {
           {data?.length == 0 && <p className='text-center'>No Record Found!</p>}
           <p className="featuredp small">Deleting a record makes the property available again.</p>
         </div>
-        <div className="col-sm-1"></div>
       </div>
     </div>
   )

@@ -30,7 +30,7 @@ const BuyButton = ({ property, onBought, className = '' }) => {
     );
   }
   if (!user) {
-    return <button onClick={() => navigate('/login')} className={`btn btn-outline-danger ${className}`}>Login to {action}</button>;
+    return <button onClick={() => navigate('/login')} className={`btn dh-btn-outline ${className}`}>Login to {action}</button>;
   }
   if (user.userType !== 'user') return null;
 
@@ -55,7 +55,7 @@ const BuyButton = ({ property, onBought, className = '' }) => {
     onBought?.();
   };
 
-  return <button onClick={handleClick} className={`btn btn-outline-danger ${className}`}>{action}</button>;
+  return <button onClick={handleClick} className={`btn dh-btn-outline ${className}`}>{action}</button>;
 };
 
 export default BuyButton;

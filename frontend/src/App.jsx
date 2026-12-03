@@ -2,7 +2,6 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.js';
 import './App.css'
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import TopNavbar from './components/landingComponents/TopNavbar';
 import Home from './components/landingComponents/Home';
 import About from './components/landingComponents/About';
 import ContactUs from './components/landingComponents/ContactUs';
@@ -46,7 +45,6 @@ useEffect(()=>{
   return (
     <>
       <BrowserRouter>
-        <TopNavbar />
         <Routes>
           {/* landing page router */}
           <Route path='/' element={<Home />} />

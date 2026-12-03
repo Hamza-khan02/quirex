@@ -98,7 +98,7 @@ test("featured list, filters, pagination, property form, renting and reviews", a
   await page.goto(`${WEB}/property?q=Family`);
   await page.locator(".card-title a", { hasText: "Family House" }).click();
   await page.waitForURL(/\/property\/[a-f\d]{24}$/);
-  await page.waitForSelector("h2:has-text('Family House')");
+  await page.waitForSelector("h1:has-text('Family House')");
   await check("detail shows price, bedrooms and area", await page.isVisible("text=$250,000") && await page.isVisible("text=4 Bedrooms") && await page.isVisible("text=2,400 sq ft"));
   await check("visitor is asked to log in to review", await page.isVisible("text=Log in to rate this property."));
   const familyHouseUrl = page.url();

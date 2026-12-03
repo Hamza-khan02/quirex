@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import NavBar from '../landingComponents/NavBar';
+import PageHeader from '../common/PageHeader';
+import AccountTabs from '../common/AccountTabs';
 import { api } from '../../config/api';
 import { formatPrice, REQUEST_STATUS, requestTypeLabel } from '../../config/property';
 
@@ -42,11 +44,10 @@ const UserRequests = () => {
   return (
     <>
       <NavBar />
-      <div className="row">
-        <h1 className='text-danger text-center'>My Requests</h1>
-        <p className="text-center featuredp">When you click Buy or Rent, your request appears here until the admin approves or rejects it.</p>
-        <div className="col-sm-1"></div>
-        <div className="col-sm-10">
+      <PageHeader eyebrow="Requests" title="My Requests" subtitle="When you click Buy or Rent, your request appears here until the admin approves or rejects it.">
+        <AccountTabs />
+      </PageHeader>
+      <section className="dh-container py-5">
           <div className="table-responsive">
             <table className="table align-middle">
               <thead className='table table-dark'>
@@ -81,10 +82,8 @@ const UserRequests = () => {
               </tbody>
             </table>
           </div>
-          {loaded && list.length == 0 && <p className='text-center'>You haven't sent any requests yet.</p>}
-        </div>
-        <div className="col-sm-1"></div>
-      </div>
+          {loaded && list.length == 0 && <p className='text-center featuredp mt-4'>You haven't sent any requests yet.</p>}
+      </section>
     </>
   );
 };

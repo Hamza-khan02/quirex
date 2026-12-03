@@ -6,6 +6,8 @@ import { BiArea } from 'react-icons/bi';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
+import { LuBath } from 'react-icons/lu';
+import PageHeader from '../common/PageHeader';
 import { getImageUrl } from '../../config/api';
 import { PROPERTY_TYPES, LISTING_TYPES } from '../../config/property';
 
@@ -18,6 +20,7 @@ const buildSchema = (imageRequired) => yup.object().shape({
   propertyType: yup.string().oneOf(PROPERTY_TYPES.map((t) => t.value)).required(),
   price: yup.number().typeError('Price must be a number').required().positive(),
   bedrooms: yup.number().transform(emptyTo(0)).typeError('Bedrooms must be a number').integer().min(0).max(50),
+  bathrooms: yup.number().transform(emptyTo(0)).typeError('Bathrooms must be a number').integer().min(0).max(50),
   area: yup.number().transform(emptyTo(undefined)).typeError('Area must be a number').min(0),
   location: yup.string().trim().required().min(2).max(60),
   description: yup.string().trim().required().min(2).max(500),
@@ -45,6 +48,7 @@ const PropertyForm = ({
       propertyType: defaultValues?.propertyType ?? 'house',
       price: defaultValues?.price ?? '',
       bedrooms: defaultValues?.bedrooms ?? '',
+      bathrooms: defaultValues?.bathrooms ?? '',
       area: defaultValues?.area ?? '',
       location: defaultValues?.location ?? '',
       description: defaultValues?.description ?? '',
@@ -54,7 +58,7 @@ const PropertyForm = ({
 
   const submit = async (data) => {
     const formData = new FormData();
-    for (const field of ['title', 'listingType', 'propertyType', 'price', 'bedrooms', 'location', 'description']) {
+    for (const field of ['title', 'listingType', 'propertyType', 'price', 'bedrooms', 'bathrooms', 'location', 'description']) {
       formData.append(field, String(data[field]));
     }
     // An empty area clears it.
@@ -66,10 +70,11 @@ const PropertyForm = ({
   };
 
   return (
-    <div className="container my-5">
-      <h2 className="text-center">{title}</h2>
+    <>
+    <PageHeader eyebrow="Admin" title={title} subtitle="Give buyers what they look for first: price, location, size and a clear photo." />
+    <div className="dh-container dh-overlap pb-5">
       <div className="row justify-content-center">
-        <div className="col-md-10 col-lg-8">
+        <div className="col-lg-10 col-xl-9">
           <div className="form-box">
             <form onSubmit={handleSubmit(submit)}>
               <div className="row g-3">
@@ -97,7 +102,7 @@ const PropertyForm = ({
                   </select>
                 </div>
 
-                <div className="col-md-6">
+                <div className="col-md-4">
                   <label htmlFor="pf-price" className="form-label">{isRent ? 'Monthly Rent ($)' : 'Price ($)'}</label>
                   <div className="input-group">
                     <span className="input-group-text"><FaDollarSign /></span>
@@ -106,7 +111,7 @@ const PropertyForm = ({
                   {errors?.price && <p className='text-danger'>{errors.price.message}</p>}
                 </div>
 
-                <div className="col-md-3 col-6">
+                <div className="col-md-2 col-6">
                   <label htmlFor="pf-bedrooms" className="form-label">Bedrooms</label>
                   <div className="input-group">
                     <span className="input-group-text"><IoBedOutline /></span>
@@ -115,7 +120,16 @@ const PropertyForm = ({
                   {errors?.bedrooms && <p className='text-danger'>{errors.bedrooms.message}</p>}
                 </div>
 
-                <div className="col-md-3 col-6">
+                <div className="col-md-2 col-6">
+                  <label htmlFor="pf-bathrooms" className="form-label">Bathrooms</label>
+                  <div className="input-group">
+                    <span className="input-group-text"><LuBath /></span>
+                    <input id="pf-bathrooms" {...register('bathrooms')} type="number" min="0" step="1" className="form-control" placeholder="0" />
+                  </div>
+                  {errors?.bathrooms && <p className='text-danger'>{errors.bathrooms.message}</p>}
+                </div>
+
+                <div className="col-md-4">
                   <label htmlFor="pf-area" className="form-label">Area (sq ft)</label>
                   <div className="input-group">
                     <span className="input-group-text"><BiArea /></span>
@@ -155,8 +169,8 @@ const PropertyForm = ({
                   </div>
                 )}
 
-                <div className="text-center mt-4">
-                  <input type="submit" className="btn  px-5 btn-login" value={isSubmitting ? 'Saving...' : submitLabel} disabled={isSubmitting} />
+                <div className="mt-4">
+                  <input type="submit" className="btn px-5 btn-login" value={isSubmitting ? 'Saving...' : submitLabel} disabled={isSubmitting} />
                 </div>
               </div>
             </form>
@@ -164,6 +178,7 @@ const PropertyForm = ({
         </div>
       </div>
     </div>
+    </>
   );
 };
 

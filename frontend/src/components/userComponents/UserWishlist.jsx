@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { IoHeartOutline } from 'react-icons/io5';
 import NavBar from '../landingComponents/NavBar';
 import PropertyCard from '../common/PropertyCard';
 import BuyButton from '../common/BuyButton';
+import PageHeader from '../common/PageHeader';
+import AccountTabs from '../common/AccountTabs';
 import { api } from '../../config/api';
 
 const UserWishlist = () => {
@@ -27,30 +30,28 @@ const UserWishlist = () => {
   return (
     <>
       <NavBar />
-      <div className='row property py-5'>
-        <div className="text-center">
-          <div className="tagline">Saved</div>
-          <h2 className="section-title">My Wishlist</h2>
-        </div>
-        <div className='col-sm-10 mx-auto'>
-          <div className='row g-4 py-3'>
-            {items.map((item) => (
-              <div key={item._id} className='col-sm-6 col-lg-3'>
-                <PropertyCard property={item} onWishlistChange={handleWishlistChange(item._id)}>
-                  <BuyButton property={item} onBought={load} className="w-100" />
-                </PropertyCard>
-              </div>
-            ))}
-          </div>
-          {loaded && items.length == 0 && (
-            <div className="text-center my-4">
-              <h4>Your wishlist is empty.</h4>
-              <p className="featuredp">Tap the heart on any property to save it here.</p>
-              <Link to="/user-property" className="btn btn1 px-4">Browse Properties</Link>
+      <PageHeader eyebrow="Saved" title="My Wishlist" subtitle="Homes you have saved. Tap the heart again to remove one.">
+        <AccountTabs />
+      </PageHeader>
+      <section className="dh-container py-5">
+        <div className="row g-4">
+          {items.map((item) => (
+            <div key={item._id} className="col-sm-6 col-lg-4 col-xxl-3">
+              <PropertyCard property={item} onWishlistChange={handleWishlistChange(item._id)}>
+                <BuyButton property={item} onBought={load} className="w-100" />
+              </PropertyCard>
             </div>
-          )}
+          ))}
         </div>
-      </div>
+        {loaded && items.length == 0 && (
+          <div className="amenity-card dh-empty">
+            <span className="dh-icon dh-icon-warm" aria-hidden="true"><IoHeartOutline /></span>
+            <h4>Your wishlist is empty.</h4>
+            <p className="featuredp">Tap the heart on any property to save it here.</p>
+            <Link to="/user-property" className="dh-btn">Browse Properties</Link>
+          </div>
+        )}
+      </section>
     </>
   );
 };

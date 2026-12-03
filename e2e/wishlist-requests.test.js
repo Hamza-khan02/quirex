@@ -60,7 +60,7 @@ test("wishlist and buy requests with admin approval", async (t) => {
   await page.click("nav >> text=Wishlist");
   await page.waitForURL(`${WEB}/user-wishlist`);
   // Wait for this page's own heading so the property list's cards are gone.
-  await page.locator("h2:has-text('My Wishlist')").waitFor();
+  await page.locator("h1:has-text('My Wishlist')").waitFor();
   await card("Garden Villa").waitFor();
   await check("wishlist page shows the saved property", (await page.locator(".card").count()) === 1);
   await page.screenshot({ path: `${SHOTS}/p4-wishlist.png` });

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Swal from 'sweetalert2'
 import NavBar from '../landingComponents/NavBar'
+import PageHeader from '../common/PageHeader';
 import { api } from '../../config/api'
 
 const formatDate = (value) => new Date(value).toLocaleDateString()
@@ -53,10 +54,9 @@ const AdminContactUsList = () => {
   return (
     <div>
       <NavBar />
-      <div className="row">
-        <div className="col-sm-1"></div>
-        <div className="col-sm-10">
-          <h1 className='text-center text-danger'>Contact Enquiries</h1>
+      <PageHeader eyebrow="Admin" title="Contact Enquiries" subtitle="Messages sent from the Contact page, newest first." />
+      <div className="dh-container py-5">
+        <div>
           <div className="table-responsive">
             <table className='table align-middle'>
               <thead className='table table-dark'>
@@ -104,7 +104,6 @@ const AdminContactUsList = () => {
           </div>
           {list.length == 0 && <p className='text-center'>No Record Found!</p>}
         </div>
-        <div className="col-sm-1"></div>
       </div>
     </div>
   )

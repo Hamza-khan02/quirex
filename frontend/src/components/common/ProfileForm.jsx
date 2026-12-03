@@ -2,11 +2,12 @@ import React from 'react';
 import { FaUser, FaEnvelope, FaKey } from "react-icons/fa";
 import { IoMdCall } from "react-icons/io";
 import { MdAddPhotoAlternate } from "react-icons/md";
+import { FaLocationDot } from "react-icons/fa6";
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import Swal from 'sweetalert2';
-import { api } from '../../config/api';
+import { api, getImageUrl } from '../../config/api';
 import { getUser, updateStoredUser } from '../../config/auth';
 
 const schema = yup.object().shape({
@@ -23,8 +24,9 @@ const schema = yup.object().shape({
   profile: yup.mixed(),
 });
 
-// Shared by the admin and user profile pages.
-const ProfileForm = ({ title }) => {
+// Shared by the admin and user profile pages: a card with the picture and
+// email next to the form.
+const ProfileForm = () => {
   const user = getUser();
   const { register, handleSubmit, reset, formState: { errors } } = useForm({
     resolver: yupResolver(schema),
@@ -55,10 +57,21 @@ const ProfileForm = ({ title }) => {
   };
 
   return (
-    <div className="container my-5">
-      <h2 className="text-center">{title}</h2>
-      <div className="row justify-content-center">
-        <div className="col-md-10 col-lg-8">
+    <div className="dh-container dh-overlap pb-5">
+      <div className="row g-4">
+        <div className="col-lg-4">
+          <div className="amenity-card dh-profile-card">
+            <div className="dh-avatar">
+              {user?.profile
+                ? <img src={getImageUrl(user.profile)} alt="" />
+                : <span aria-hidden="true">{(user?.name ?? '?').charAt(0).toUpperCase()}</span>}
+            </div>
+            <h2>{user?.name}</h2>
+            <p className="mb-2">{user?.email}</p>
+            <span className="badge bg-info">{user?.userType === 'admin' ? 'Administrator' : 'Member'}</span>
+          </div>
+        </div>
+        <div className="col-lg-8">
           <div className="form-box">
             <form onSubmit={handleSubmit(handleUpdate)}>
               <div className="row g-3">
@@ -101,7 +114,7 @@ const ProfileForm = ({ title }) => {
                 <div className="col-md-6">
                   <label className="form-label">Address</label>
                   <div className="input-group">
-                    <span className="input-group-text"><FaKey /></span>
+                    <span className="input-group-text"><FaLocationDot /></span>
                     <input type="text" {...register('address')} className="form-control" placeholder="Enter Your Address" />
                   </div>
                   {errors.address && <p className="text-danger">{errors.address.message}</p>}
@@ -115,7 +128,7 @@ const ProfileForm = ({ title }) => {
                   </div>
                 </div>
 
-                <div className="text-center mt-4">
+                <div className="mt-4">
                   <input type="submit" className="btn px-5 btn-login" value="Update" />
                 </div>
               </div>

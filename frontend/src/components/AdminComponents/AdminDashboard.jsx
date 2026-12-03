@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FaBuilding, FaCheckCircle, FaTags, FaKey, FaUsers, FaEnvelopeOpenText, FaClipboardList } from 'react-icons/fa';
 import NavBar from '../landingComponents/NavBar';
+import PageHeader from '../common/PageHeader';
 import { api } from '../../config/api';
 import { getUser } from '../../config/auth';
 import { formatPrice } from '../../config/property';
@@ -50,21 +51,17 @@ const AdminDashboard = () => {
   return (
     <>
       <NavBar />
-      <div className="container my-5">
-        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-          <div>
-            <h2 className="mb-1">Dashboard</h2>
-            <p className="featuredp mb-0">Welcome back, {user?.name}</p>
-          </div>
-          <Link to="/admin-add" className="btn btn1 px-4">+ Add Property</Link>
-        </div>
+      <PageHeader eyebrow="Admin" title="Dashboard" subtitle={`Welcome back, ${user?.name ?? 'admin'}. Here is what needs your attention.`}>
+        <Link to="/admin-add" className="dh-btn mt-4">+ Add Property</Link>
+      </PageHeader>
+      <div className="dh-container py-5">
 
         <div className="row row-cols-2 row-cols-md-4 g-4">
           {cards.map((card) => (
             <div key={card.label} className="col">
               <Link to={card.to} className="text-decoration-none">
-                <div className="amenity-card h-100">
-                  <div className="ic mb-2">{card.icon}</div>
+                <div className="amenity-card dh-dash-card">
+                  <span className="dh-icon dh-icon-sm" aria-hidden="true">{card.icon}</span>
                   <p className="counter-number">{card.value ?? '–'}</p>
                   <p className="counter-text">{card.label}</p>
                   {card.note && <span className="badge bg-danger mt-2">{card.note}</span>}

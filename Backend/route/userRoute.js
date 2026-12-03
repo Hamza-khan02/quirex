@@ -134,6 +134,7 @@ router.post("/user-bought-list", authenticate, async (req, res) => {
         listingType: property.listingType,
         propertyType: property.propertyType,
         bedrooms: property.bedrooms,
+        bathrooms: property.bathrooms,
         area: property.area,
         location: property.location,
         description: property.description,
