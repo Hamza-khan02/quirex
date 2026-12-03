@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import Swal from 'sweetalert2';
 import NavBar from '../landingComponents/NavBar'
+import PageHeader from '../common/PageHeader';
 import { api, getImageUrl } from '../../config/api';
 const UserList = () => {
   const [data, setData] = useState([])
@@ -41,10 +42,9 @@ const UserList = () => {
   return (
     <div>
       <NavBar />
-      <div className="row">
-        <div className="col-sm-1"></div>
-        <div className="col-sm-10">
-          <h1 className='text-center text-danger'>AdminUserList</h1>
+      <PageHeader eyebrow="Admin" title="Users" subtitle="Everyone with an account. Blocked users cannot log in." />
+      <div className="dh-container py-5">
+        <div>
           <div className="table-responsive">
             <table className='table align-middle'>
               <thead className='table table-dark'>
@@ -85,7 +85,6 @@ const UserList = () => {
           </div>
           {data?.length == 0 && <p className='text-center'>No Record Found!</p>}
         </div>
-        <div className="col-sm-1"></div>
       </div>
     </div>
   )

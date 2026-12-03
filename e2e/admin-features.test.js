@@ -39,8 +39,9 @@ test("contact, admin dashboard, enquiries, editing, blocking and buying", async 
 
   // --- Visitor
   await page.goto(WEB);
-  await page.click("text=Make An Enquiry");
-  await check("slider 'Make An Enquiry' opens /contact", page.url() === `${WEB}/contact`, page.url());
+  await page.click("nav[aria-label='Main'] >> text=Contact");
+  await page.waitForURL(`${WEB}/contact`);
+  await check("navbar contact link opens /contact", page.url() === `${WEB}/contact`, page.url());
   await fill({ name: "Visitor", email: "visitor@test.com", message: "I would like to know more about your listings." });
   await submit();
   await check("visitor contact form sends", (await swal()).includes("Thank you"));
@@ -57,7 +58,7 @@ test("contact, admin dashboard, enquiries, editing, blocking and buying", async 
   await check("visitor sees 'Login to Buy'", true);
   await villaCard.locator(".card-title a").click();
   await page.waitForURL(/\/property\/[a-f\d]{24}$/);
-  await page.waitForSelector("h2:has-text('Villa')");
+  await page.waitForSelector("h1:has-text('Villa')");
   await check("detail page shows location and description", await page.isVisible("text=Delhi") && await page.isVisible("text=A bright villa with a garden."));
   await page.screenshot({ path: `${SHOTS}/detail.png`, fullPage: true });
   await page.click("text=Enquire About This Property");

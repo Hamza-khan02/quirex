@@ -67,14 +67,15 @@ const PropertyReviews = ({ propertyId, onChange }) => {
   const showForm = user?.userType === 'user';
 
   return (
-    <div className="mt-5">
-      <h4 className="fw-bold mb-3">Reviews</h4>
+    <section className="dh-reviews">
+      <p className="dh-eyebrow">Reviews</p>
+      <h2 className="dh-title h3 mb-4">What buyers say</h2>
       <div className="row g-4">
         {user?.userType !== 'admin' && (
           <div className="col-lg-5">
             {showForm ? (
               <form onSubmit={submit} className="form-box">
-                <h6 className="fw-bold">{mine ? 'Update your review' : 'Write a review'}</h6>
+                <h3 className="h6 fw-bold">{mine ? 'Update your review' : 'Write a review'}</h3>
                 <StarInput value={rating} onChange={setRating} />
                 <textarea
                   className="form-control mt-2"
@@ -99,7 +100,7 @@ const PropertyReviews = ({ propertyId, onChange }) => {
         )}
 
         <div className={user?.userType === 'admin' ? 'col-12' : 'col-lg-7'}>
-          {reviews.length == 0 && <p className="featuredp">No reviews yet.</p>}
+          {reviews.length == 0 && <div className="amenity-card text-start"><p className="featuredp mb-0">No reviews yet.</p></div>}
           {reviews.map((review) => (
             <div key={review._id} className="amenity-card text-start mb-3 review-card">
               <div className="d-flex justify-content-between align-items-start gap-3">
@@ -122,7 +123,7 @@ const PropertyReviews = ({ propertyId, onChange }) => {
           ))}
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 

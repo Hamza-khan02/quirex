@@ -8,6 +8,8 @@ import { FaUser, FaEnvelope, FaRegEnvelope } from 'react-icons/fa';
 import { FaLocationDot } from 'react-icons/fa6';
 import { LuPhoneCall } from 'react-icons/lu';
 import NavBar from './NavBar';
+import PageHeader from '../common/PageHeader';
+import SocialLinks from '../common/SocialLinks';
 import { api } from '../../config/api';
 import { getUser } from '../../config/auth';
 import { SITE } from '../../config/site';
@@ -20,8 +22,8 @@ const schema = yup.object().shape({
 
 const CONTACT_DETAILS = [
   { icon: <FaLocationDot />, label: 'Visit Us', value: SITE.address },
-  { icon: <LuPhoneCall />, label: 'Call Us', value: SITE.phone },
-  { icon: <FaRegEnvelope />, label: 'Email Us', value: SITE.email },
+  { icon: <LuPhoneCall />, label: 'Call Us', value: SITE.phone, href: `tel:${SITE.phone.replace(/[^\d+]/g, '')}` },
+  { icon: <FaRegEnvelope />, label: 'Email Us', value: SITE.email, href: `mailto:${SITE.email}` },
 ];
 
 const ContactUs = () => {
@@ -59,60 +61,68 @@ const ContactUs = () => {
   return (
     <>
       <NavBar />
-      <div className="container my-5">
-        <div className="text-center mb-4">
-          <div className="tagline">Contact Us</div>
-          <h2 className="section-title">Get In Touch</h2>
-          <p className="featuredp">Have a question about a property or need help? Send us a message and our team will get back to you.</p>
-        </div>
+      <PageHeader
+        eyebrow="Contact Us"
+        title="Get in touch"
+        subtitle="Have a question about a property or need help? Send us a message and our team will get back to you."
+        align="center"
+      />
 
-        <div className="row g-4 justify-content-center">
-          <div className="col-lg-4">
-            {CONTACT_DETAILS.map((item) => (
-              <div key={item.label} className="amenity-card d-flex align-items-center gap-3 text-start mb-3">
-                <div className="amenity-icon flex-shrink-0"><span className="icons">{item.icon}</span></div>
-                <div>
-                  <h6 className="mb-1 fw-bold">{item.label}</h6>
-                  <p className="featuredp mb-0">{item.value}</p>
+      <section className="dh-container dh-overlap pb-5">
+        <div className="row g-4">
+          <div className="col-lg-5">
+            <div className="dh-contact-panel">
+              <h2>Talk to our team</h2>
+              <p>Reach us the way that suits you best.</p>
+              {CONTACT_DETAILS.map((item) => (
+                <div key={item.label} className="dh-contact-item">
+                  <span className="dh-icon dh-icon-sm" aria-hidden="true">{item.icon}</span>
+                  <div>
+                    <h3>{item.label}</h3>
+                    {item.href ? <a href={item.href}>{item.value}</a> : <p>{item.value}</p>}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+              <SocialLinks className="footer-social mt-4" />
+            </div>
           </div>
 
           <div className="col-lg-7">
-            <div className="form-box">
+            <div className="form-box dh-form-card">
+              <h2>Send a message</h2>
+              <p className="featuredp mb-4">We read every message and reply by email.</p>
               {property && (
-                <div className="alert alert-light border">
+                <div className="alert alert-light">
                   Enquiry about: <b>{property.title}</b> ({property.location})
                 </div>
               )}
               <form onSubmit={handleSubmit(handleSend)}>
                 <div className="row g-3">
                   <div className="col-md-6">
-                    <label className="form-label">Your Name</label>
+                    <label className="form-label" htmlFor="contact-name">Your Name</label>
                     <div className="input-group">
                       <span className="input-group-text"><FaUser /></span>
-                      <input type="text" {...register('name')} className="form-control" placeholder="Enter your name" />
+                      <input id="contact-name" type="text" {...register('name')} className="form-control" placeholder="Enter your name" />
                     </div>
                     {errors.name && <p className="text-danger">{errors.name.message}</p>}
                   </div>
 
                   <div className="col-md-6">
-                    <label className="form-label">Your Email</label>
+                    <label className="form-label" htmlFor="contact-email">Your Email</label>
                     <div className="input-group">
                       <span className="input-group-text"><FaEnvelope /></span>
-                      <input type="email" {...register('email')} className="form-control" placeholder="Enter your email" />
+                      <input id="contact-email" type="email" {...register('email')} className="form-control" placeholder="Enter your email" />
                     </div>
                     {errors.email && <p className="text-danger">{errors.email.message}</p>}
                   </div>
 
                   <div className="col-12">
-                    <label className="form-label">Message</label>
-                    <textarea rows="5" {...register('message')} className="form-control" placeholder="How can we help you?" />
+                    <label className="form-label" htmlFor="contact-message">Message</label>
+                    <textarea id="contact-message" rows="6" {...register('message')} className="form-control" placeholder="How can we help you?" />
                     {errors.message && <p className="text-danger">{errors.message.message}</p>}
                   </div>
 
-                  <div className="text-center mt-4">
+                  <div className="col-12 mt-4">
                     <input type="submit" className="btn px-5 btn-login" value={isSubmitting ? 'Sending...' : 'Send Message'} disabled={isSubmitting} />
                   </div>
                 </div>
@@ -120,7 +130,7 @@ const ContactUs = () => {
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </>
   );
 };

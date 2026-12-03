@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom';
 import NavBar from '../landingComponents/NavBar'
+import PageHeader from '../common/PageHeader';
+import AccountTabs from '../common/AccountTabs';
 import { api, getImageUrl } from '../../config/api';
 import { formatPrice, dealLabel } from '../../config/property';
 
@@ -19,10 +21,10 @@ const UserBoughtList = () => {
   return (
     <>
       <NavBar />
-      <div className="row">
-        <h1 className='text-danger text-center'>My Properties</h1>
-        <div className="col-sm-1"></div>
-        <div className="col-sm-10">
+      <PageHeader eyebrow="Owned & rented" title="My Properties" subtitle="Every property you have bought or rented through us.">
+        <AccountTabs />
+      </PageHeader>
+      <section className="dh-container py-5">
           <div className="table-responsive">
             <table className="table align-middle">
               <thead className='table table-dark'>
@@ -31,7 +33,7 @@ const UserBoughtList = () => {
                   <th scope="col">Title</th>
                   <th scope="col">Type</th>
                   <th scope="col">Price</th>
-                  <th scope="col">Bedrooms</th>
+                  <th scope="col">Beds / Baths</th>
                   <th scope="col">Area</th>
                   <th scope="col">Location</th>
                   <th scope="col">Media</th>
@@ -46,7 +48,7 @@ const UserBoughtList = () => {
                       <span className={`badge ${item.dealType === 'rent' ? 'bg-info text-dark' : 'bg-success'}`}>{dealLabel(item.dealType)}</span>
                     </td>
                     <td>{formatPrice(item?.price, item?.listingType)}</td>
-                    <td>{item?.bedrooms || '–'}</td>
+                    <td>{item?.bedrooms || '–'} / {item?.bathrooms || '–'}</td>
                     <td>{item?.area ? `${item.area.toLocaleString('en-US')} sq ft` : '–'}</td>
                     <td>{item?.location}</td>
                     <td><img height="60" width="100" src={getImageUrl(item?.pic)} alt={item?.title} /></td>
@@ -55,10 +57,8 @@ const UserBoughtList = () => {
               </tbody>
             </table>
           </div>
-          {list?.length == 0 && <p className='text-center'>You haven't bought or rented anything yet.</p>}
-        </div>
-        <div className="col-sm-1"></div>
-      </div>
+          {list?.length == 0 && <p className='text-center featuredp mt-4'>You haven't bought or rented anything yet.</p>}
+      </section>
     </>
   )
 }

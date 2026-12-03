@@ -53,6 +53,10 @@ const readPropertyFields = (body = {}) => {
   if (!Number.isInteger(bedrooms) || bedrooms < 0 || bedrooms > 50) {
     return { error: "Bedrooms must be a whole number from 0 to 50." };
   }
+  const bathrooms = num(body.bathrooms) ?? 0;
+  if (!Number.isInteger(bathrooms) || bathrooms < 0 || bathrooms > 50) {
+    return { error: "Bathrooms must be a whole number from 0 to 50." };
+  }
 
   const area = num(body.area);
   if (area !== undefined && area < 0) return { error: "Area cannot be negative." };
@@ -67,7 +71,7 @@ const readPropertyFields = (body = {}) => {
   }
 
   return {
-    fields: { title, price, bedrooms, area: area ?? null, propertyType, listingType, description, location },
+    fields: { title, price, bedrooms, bathrooms, area: area ?? null, propertyType, listingType, description, location },
   };
 };
 
@@ -300,6 +304,7 @@ adminRoute.get("/admin-sold-list", adminOnly, async (req, res) => {
       price: property?.price,
       listingType: property?.listingType,
       bedrooms: property?.bedrooms,
+      bathrooms: property?.bathrooms,
       area: property?.area,
       location: property?.location,
       description: property?.description,

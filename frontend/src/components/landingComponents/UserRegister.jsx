@@ -1,14 +1,17 @@
 import React from 'react';
 import { FaUser, FaEnvelope, FaKey } from "react-icons/fa";
+import { FaLocationDot } from "react-icons/fa6";
 import { IoMdCall } from "react-icons/io";
 import { MdAddPhotoAlternate } from "react-icons/md";
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import Swal from 'sweetalert2';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import NavBar from './NavBar';
+import AuthLayout from '../common/AuthLayout';
 import { api } from '../../config/api';
+import { SITE } from '../../config/site';
 
 const schema = yup.object().shape({
   name: yup.string().required(),
@@ -58,84 +61,76 @@ const UserRegister = () => {
   return (
     <>
       <NavBar />
-      <div className="container my-5">
-        <h2 className="text-center">Register Here</h2>
-        <div className="row justify-content-center">
-          <div className="col-md-10 col-lg-8">
-            <div className="form-box">
-              <form onSubmit={handleSubmit(handleRegister)}>
-                <div className="row g-3">
+      <AuthLayout
+        wide
+        visualTitle={`Join ${SITE.name}`}
+        visualText="Create a free account to save homes and send requests."
+        title="Create your account"
+        subtitle="It takes a minute. You can change these details later from your profile."
+      >
+        <form onSubmit={handleSubmit(handleRegister)}>
+          <div className="row g-3">
+            <div className="col-md-6">
+              <label className="form-label" htmlFor="reg-name">Your Name</label>
+              <div className="input-group">
+                <span className="input-group-text"><FaUser /></span>
+                <input id="reg-name" type="text" {...register('name')} className="form-control" placeholder="Enter your name" autoComplete="name" />
+              </div>
+              {errors.name && <p className="text-danger">{errors.name.message}</p>}
+            </div>
 
-                  <div className="col-md-6">
-                    <label className="form-label">Your Name</label>
-                    <div className="input-group">
-                      <span className="input-group-text"><FaUser /></span>
-                      <input type="text" {...register('name')} className="form-control" placeholder="Enter your name" />
-                    </div>
-                    {errors.name && <p className="text-danger">{errors.name.message}</p>}
-                  </div>
+            <div className="col-md-6">
+              <label className="form-label" htmlFor="reg-email">Your Email</label>
+              <div className="input-group">
+                <span className="input-group-text"><FaEnvelope /></span>
+                <input id="reg-email" type="email" {...register('email')} className="form-control" placeholder="Enter your email" autoComplete="email" />
+              </div>
+              {errors.email && <p className="text-danger">{errors.email.message}</p>}
+            </div>
 
+            <div className="col-md-6">
+              <label className="form-label" htmlFor="reg-contact">Phone Number</label>
+              <div className="input-group">
+                <span className="input-group-text"><IoMdCall /></span>
+                <input id="reg-contact" type="tel" {...register('contact')} className="form-control" placeholder="Enter phone number" autoComplete="tel" />
+              </div>
+              {errors.contact && <p className="text-danger">{errors.contact.message}</p>}
+            </div>
 
-                  <div className="col-md-6">
-                    <label className="form-label">Your Email</label>
-                    <div className="input-group">
-                      <span className="input-group-text"><FaEnvelope /></span>
-                      <input type="email" {...register('email')} className="form-control" placeholder="Enter your email" />
-                    </div>
-                    {errors.email && <p className="text-danger">{errors.email.message}</p>}
-                  </div>
+            <div className="col-md-6">
+              <label className="form-label" htmlFor="reg-password">Password</label>
+              <div className="input-group">
+                <span className="input-group-text"><FaKey /></span>
+                <input id="reg-password" type="password" {...register('password')} className="form-control" placeholder="8 to 20 characters" autoComplete="new-password" />
+              </div>
+              {errors.password && <p className="text-danger">{errors.password.message}</p>}
+            </div>
 
+            <div className="col-md-6">
+              <label className="form-label" htmlFor="reg-address">Address</label>
+              <div className="input-group">
+                <span className="input-group-text"><FaLocationDot /></span>
+                <input id="reg-address" type="text" {...register('address')} className="form-control" placeholder="Enter your address" autoComplete="street-address" />
+              </div>
+              {errors.address && <p className="text-danger">{errors.address.message}</p>}
+            </div>
 
-                  <div className="col-md-6">
-                    <label className="form-label">Phone Number</label>
-                    <div className="input-group">
-                      <span className="input-group-text"><IoMdCall /></span>
-                      <input type="tel" {...register('contact')} className="form-control" placeholder="Enter phone number" />
-                    </div>
-                    {errors.contact && <p className="text-danger">{errors.contact.message}</p>}
-                  </div>
+            <div className="col-md-6">
+              <label className="form-label" htmlFor="reg-profile">Profile Picture</label>
+              <div className="input-group">
+                <span className="input-group-text"><MdAddPhotoAlternate /></span>
+                <input id="reg-profile" type="file" accept="image/*" {...register('profile')} className="form-control" />
+              </div>
+              {errors.profile && <p className="text-danger">{errors.profile.message}</p>}
+            </div>
 
-
-                  <div className="col-md-6">
-                    <label className="form-label">Password</label>
-                    <div className="input-group">
-                      <span className="input-group-text"><FaKey /></span>
-                      <input type="password" {...register('password')} className="form-control" placeholder="Password" />
-                    </div>
-                    {errors.password && <p className="text-danger">{errors.password.message}</p>}
-                  </div>
-
-
-
-                  <div className="col-md-6">
-                    <label className="form-label">Address</label>
-                    <div className="input-group">
-                      <span className="input-group-text"><FaKey /></span>
-                      <input type="text" {...register('address')} className="form-control" placeholder="Enter Your Address" />
-                    </div>
-                    {errors.address && <p className="text-danger">{errors.address.message}</p>}
-                  </div>
-
-
-                  <div className="col-md-6">
-                    <label className="form-label">Profile Picture</label>
-                    <div className="input-group">
-                      <span className="input-group-text"><MdAddPhotoAlternate /></span>
-                      <input type="file" accept="image/*" {...register('profile')} className="form-control" />
-                    </div>
-                    {errors.profile && <p className="text-danger">{errors.profile.message}</p>}
-                  </div>
-
-
-                  <div className="text-center mt-4">
-                    <input type="submit" className="btn px-5 btn-login" value="Register" />
-                  </div>
-                </div>
-              </form>
+            <div className="col-12 mt-4">
+              <input type="submit" className="btn btn-login" value="Register" />
             </div>
           </div>
-        </div>
-      </div>
+        </form>
+        <p className="dh-auth-switch">Already have an account? <Link to="/login">Log in</Link></p>
+      </AuthLayout>
     </>
   );
 };

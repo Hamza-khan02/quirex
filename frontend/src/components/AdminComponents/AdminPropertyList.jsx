@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import NavBar from '../landingComponents/NavBar'
+import PageHeader from '../common/PageHeader';
 import PropertyCard from '../common/PropertyCard';
 import PropertyFilters from '../common/PropertyFilters';
 import Pagination from '../common/Pagination';
@@ -35,18 +36,15 @@ const AdminPropertyList = () => {
   return (
     <>
       <NavBar />
-      <div className='row property py-5'>
-        <div className="text-center ">
-          <div className="tagline ">Properties </div>
-          <h2 className="section-title">All Listings</h2>
-        </div>
-        <div className='col-sm-10 mx-auto'>
+      <PageHeader eyebrow="Admin" title="All Listings" subtitle="Search, edit and remove properties." />
+      <div className="dh-container dh-overlap pb-5">
+        <div>
           <PropertyFilters searchParams={searchParams} setSearchParams={setSearchParams} />
-          {loaded && <p className="featuredp mb-0">{total} {total === 1 ? 'property' : 'properties'} found</p>}
+          {loaded && <p className="dh-results-count">{total} {total === 1 ? 'property' : 'properties'} found</p>}
 
           <div className='row g-4 py-3'>
             {items.map((item) => (
-              <div key={item._id} className='col-sm-6 col-lg-3'>
+              <div key={item._id} className='col-sm-6 col-lg-4 col-xxl-3'>
                 <PropertyCard property={item}>
                   <div className='d-flex gap-2'>
                     <Link to={`/admin-edit/${item._id}`} className='btn btn-outline-primary p-1 flex-fill'>Edit</Link>

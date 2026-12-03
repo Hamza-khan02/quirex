@@ -49,6 +49,8 @@ npm run dev
 
 Open <http://localhost:5173>.
 
+Your business details (email, phone, address, social links) and the background photo of the home page's top section are set in `frontend/src/config/site.js`.
+
 ## Scripts
 
 | Folder | Command | Does |

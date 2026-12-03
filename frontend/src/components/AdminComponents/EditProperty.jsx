@@ -36,8 +36,8 @@ const EditProperty = () => {
       <NavBar />
       {notFound && (
         <div className="text-center py-5">
-          <h2>Property not found</h2>
-          <Link to="/admin-list" className="btn btn1 px-4 mt-3">Back to list</Link>
+          <h1 className="h3">Property not found</h1>
+          <Link to="/admin-list" className="dh-btn mt-3">Back to list</Link>
         </div>
       )}
       {!notFound && !property && <p className="text-center py-5">Loading...</p>}

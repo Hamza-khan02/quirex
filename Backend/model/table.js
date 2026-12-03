@@ -40,6 +40,7 @@ const propertySchema = new mongoose.Schema(
     // Size in square feet. Optional.
     area: { type: Number },
     bedrooms: { type: Number, default: 0 },
+    bathrooms: { type: Number, default: 0 },
     propertyType: { type: String, enum: PROPERTY_TYPES, default: "house" },
     listingType: { type: String, enum: LISTING_TYPES, default: "sale" },
     description: { type: String },

@@ -38,15 +38,19 @@ test("old-data conversion, search and filters, renting and reviews", async (t) =
   let r = await add({ title: "City Flat", price: "900", bedrooms: "2", area: "850", location: "Pune", propertyType: "flat", listingType: "rent" });
   await check("add rent listing", r.status === 200 && r.body.data.price === 900 && r.body.data.listingType === "rent" && r.body.data.status === "available", JSON.stringify(r.body));
   const cityFlat = r.body.data;
-  const bigHouse = (await add({ title: "Big House", price: "250000", bedrooms: "4", area: "2400", location: "Delhi", propertyType: "house", listingType: "sale" })).body.data;
+  const bigHouse = (await add({ title: "Big House", price: "250000", bedrooms: "4", bathrooms: "3", area: "2400", location: "Delhi", propertyType: "house", listingType: "sale" })).body.data;
   const shop = (await add({ title: "Corner Shop", price: "1500", bedrooms: "0", location: "Delhi Market", propertyType: "shop", listingType: "rent" })).body.data;
   const land = (await add({ title: "Farm Land", price: "80000", area: "20000", location: "Punjab", propertyType: "land", listingType: "sale" })).body.data;
   await check("bedrooms default to 0", land.bedrooms === 0);
+  await check("bathrooms are saved", bigHouse.bathrooms === 3, JSON.stringify(bigHouse));
+  await check("bathrooms default to 0", land.bathrooms === 0);
 
   const bad = { title: "Bad", location: "x" };
   r = await add({ ...bad, price: "abc" }); await check("price not a number -> 400", r.status === 400);
   r = await add({ ...bad, price: "0" }); await check("price 0 -> 400", r.status === 400);
   r = await add({ ...bad, price: "10", bedrooms: "2.5" }); await check("fractional bedrooms -> 400", r.status === 400);
+  r = await add({ ...bad, price: "10", bathrooms: "1.5" }); await check("fractional bathrooms -> 400", r.status === 400);
+  r = await add({ ...bad, price: "10", bathrooms: "-1" }); await check("negative bathrooms -> 400", r.status === 400);
   r = await add({ ...bad, price: "10", area: "-5" }); await check("negative area -> 400", r.status === 400);
   r = await add({ ...bad, price: "10", propertyType: "castle" }); await check("unknown property type -> 400", r.status === 400);
   r = await add({ ...bad, price: "10", listingType: "lease" }); await check("unknown listing type -> 400", r.status === 400);

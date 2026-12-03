@@ -1,0 +1,62 @@
+/* Design tokens. The three brand colours are fixed; everything else is
+   white, transparency, or the deep indigo and greys used for readable text. */
+:root {
+  /* Brand palette */
+  --dh-blue: #8DB9F0;
+  --dh-lavender: #E9E8F8;
+  --dh-peach: #F5B69E;
+
+  /* Text and contrast neutrals */
+  --dh-ink: #2B2A5E;
+  --dh-ink-hover: #201F4A;
+  --dh-text: #44436A;
+  --dh-muted: #6E6C8F;
+  --dh-subtle: #9A98B5;
+  --dh-line: rgba(43, 42, 94, 0.1);
+  /* Powder blue darkened for text on white (links, prices). */
+  --dh-blue-deep: #3D68A8;
+  --dh-danger: #B8405C;
+
+  /* Surfaces */
+  --dh-bg: #F5F4FC;
+  --dh-surface: rgba(255, 255, 255, 0.72);
+  --dh-surface-strong: rgba(255, 255, 255, 0.9);
+  --dh-glass-border: rgba(255, 255, 255, 0.8);
+
+  /* Gradients */
+  --dh-gradient: linear-gradient(120deg, var(--dh-blue) 0%, var(--dh-lavender) 52%, var(--dh-peach) 100%);
+  --dh-gradient-cool: linear-gradient(135deg, var(--dh-blue) 0%, var(--dh-lavender) 100%);
+  --dh-gradient-warm: linear-gradient(135deg, var(--dh-lavender) 0%, var(--dh-peach) 100%);
+  --dh-gradient-accent: linear-gradient(120deg, var(--dh-blue) 0%, var(--dh-peach) 100%);
+
+  /* Shape */
+  --dh-radius-sm: 12px;
+  --dh-radius: 20px;
+  --dh-radius-lg: 28px;
+  --dh-radius-xl: 36px;
+
+  /* Depth */
+  --dh-shadow-sm: 0 4px 14px rgba(43, 42, 94, 0.08);
+  --dh-shadow: 0 18px 40px -20px rgba(43, 42, 94, 0.3);
+  --dh-shadow-lg: 0 34px 70px -30px rgba(43, 42, 94, 0.45);
+  --dh-glow-blue: 0 12px 34px -12px rgba(141, 185, 240, 0.9);
+  --dh-glow-peach: 0 12px 34px -12px rgba(245, 182, 158, 0.95);
+  --dh-blur: blur(18px) saturate(150%);
+
+  /* Motion */
+  --dh-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Layout: the space the floating navbar takes at the top of the page.
+     Page headers and the home photo slide up under it by this much. */
+  --dh-nav-space: 82px;
+  --dh-container: 1240px;
+
+  /* Bootstrap hooks */
+  --bs-body-font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bs-body-color: var(--dh-text);
+  --bs-body-bg: var(--dh-bg);
+  --bs-link-color-rgb: 61, 104, 168;
+  --bs-link-hover-color-rgb: 43, 42, 94;
+  --bs-border-color: rgba(43, 42, 94, 0.12);
+  --bs-border-radius: 0.75rem;
+}

@@ -48,7 +48,7 @@ const PropertyFilters = ({ searchParams, setSearchParams }) => {
   };
 
   return (
-    <form onSubmit={apply} className="form-box mb-4" aria-label="Search properties">
+    <form onSubmit={apply} className="form-box dh-filters mb-4" aria-label="Search properties">
       <div className="row g-3 align-items-end">
         <div className="col-lg-4 col-md-6">
           <label htmlFor="filter-q" className="form-label">Search</label>
@@ -103,8 +103,8 @@ const PropertyFilters = ({ searchParams, setSearchParams }) => {
           </div>
         </div>
         <div className="col-lg-2 col-md-6 col-6 d-flex gap-2">
-          <button type="submit" className="btn btn1 btn-sm flex-fill py-2">Search</button>
-          <button type="button" onClick={reset} className="btn btn-sm btn-outline-secondary flex-fill py-2">Reset</button>
+          <button type="submit" className="btn btn1 btn-sm flex-fill">Search</button>
+          <button type="button" onClick={reset} className="btn btn-sm btn-outline-secondary flex-fill">Reset</button>
         </div>
       </div>
     </form>
