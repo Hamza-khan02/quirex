@@ -133,7 +133,9 @@ test("wishlist and buy requests with admin approval", async (t) => {
   await swalOk();
   await page.locator("text=No requests here.").waitFor({ timeout: 20000 });
   await check("pending tab is empty afterwards", true);
-  await page.getByRole("button", { name: "All" }).click();
+  // exact: the Download buttons' names ("Download all requests as CSV")
+  // contain "all" too.
+  await page.getByRole("button", { name: "All", exact: true }).click();
   await page.waitForFunction(() => document.querySelectorAll("tbody tr").length === 3);
   const allText = await page.textContent("tbody");
   await check("All tab shows approved, rejected and cancelled", ["Approved", "Rejected", "Cancelled"].every((label) => allText.includes(label)), allText);

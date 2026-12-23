@@ -50,7 +50,10 @@ export const request = async (base, method, url, { json, form, token, raw, heade
   }
   if (form) {
     body = new FormData();
-    for (const [key, value] of Object.entries(form)) body.append(key, value);
+    // An array sends the field once per item, like a multi-file input.
+    for (const [key, value] of Object.entries(form)) {
+      for (const item of Array.isArray(value) ? value : [value]) body.append(key, item);
+    }
   }
   const res = await fetch(base + url, { method, headers: allHeaders, body });
   const text = await res.text();
@@ -104,6 +107,26 @@ export const startTestEnv = async (t, name, { beforeStart, serverEnv = {} } = {}
     RATE_LIMIT_MAX: "1000",
     TRUST_PROXY: "0",
     UPLOAD_DIR: uploadDir,
+    // The AI assistant stays off, even if Backend/.env has a Claude API key;
+    // its own tests turn it on against a fake API (fakeClaude.js).
+    ASSISTANT_ENABLED: "false",
+    ANTHROPIC_API_KEY: "",
+    ANTHROPIC_AUTH_TOKEN: "",
+    ANTHROPIC_BASE_URL: "",
+    // No calls to the exchange rate service: prices use this fixed rate.
+    // test/exchangeRate.test.js serves its own rates.
+    EXCHANGE_RATE_URL: "",
+    USD_TO_INR: "90",
+    // No real email, even if Backend/.env sets up SMTP: emails are printed to
+    // the server log. test/mail.test.js sends them to a fake server
+    // (fakeSmtp.js).
+    SMTP_HOST: "",
+    SMTP_USER: "",
+    SMTP_PASS: "",
+    MAIL_FROM: "",
+    APP_URL: "",
+    SITE_NAME: "",
+    ADMIN_NOTIFY_EMAIL: "",
     ...serverEnv,
   };
 

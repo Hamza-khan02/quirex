@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Swal from 'sweetalert2'
 import NavBar from '../landingComponents/NavBar'
 import PageHeader from '../common/PageHeader';
+import ExportButtons from '../common/ExportButtons';
 import { api } from '../../config/api'
 
 const formatDate = (value) => new Date(value).toLocaleDateString()
@@ -54,7 +55,9 @@ const AdminContactUsList = () => {
   return (
     <div>
       <NavBar />
-      <PageHeader eyebrow="Admin" title="Contact Enquiries" subtitle="Messages sent from the Contact page, newest first." />
+      <PageHeader eyebrow="Admin" title="Contact Enquiries" subtitle="Messages sent from the Contact page, newest first.">
+        <ExportButtons dataset="enquiries" label="all enquiries" />
+      </PageHeader>
       <div className="dh-container py-5">
         <div>
           <div className="table-responsive">

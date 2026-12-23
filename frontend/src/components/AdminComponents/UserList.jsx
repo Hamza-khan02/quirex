@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import Swal from 'sweetalert2';
 import NavBar from '../landingComponents/NavBar'
 import PageHeader from '../common/PageHeader';
+import ExportButtons from '../common/ExportButtons';
 import { api, getImageUrl } from '../../config/api';
 const UserList = () => {
   const [data, setData] = useState([])
@@ -42,7 +43,9 @@ const UserList = () => {
   return (
     <div>
       <NavBar />
-      <PageHeader eyebrow="Admin" title="Users" subtitle="Everyone with an account. Blocked users cannot log in." />
+      <PageHeader eyebrow="Admin" title="Users" subtitle="Everyone with an account. Blocked users cannot log in.">
+        <ExportButtons dataset="users" label="all users" />
+      </PageHeader>
       <div className="dh-container py-5">
         <div>
           <div className="table-responsive">

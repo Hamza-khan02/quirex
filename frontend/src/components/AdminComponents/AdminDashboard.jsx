@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaBuilding, FaCheckCircle, FaTags, FaKey, FaUsers, FaEnvelopeOpenText, FaClipboardList } from 'react-icons/fa';
+import { FaBuilding, FaCheckCircle, FaTags, FaKey, FaUsers, FaEnvelopeOpenText, FaClipboardList, FaCalendarCheck } from 'react-icons/fa';
 import NavBar from '../landingComponents/NavBar';
 import PageHeader from '../common/PageHeader';
 import { api } from '../../config/api';
 import { getUser } from '../../config/auth';
 import { formatPrice } from '../../config/property';
+import RupeePrice from '../common/RupeePrice';
+import DashboardCharts from './DashboardCharts';
 
 const formatDate = (value) => new Date(value).toLocaleDateString();
 
@@ -27,6 +29,13 @@ const AdminDashboard = () => {
       note: counts?.pendingRequests ? 'needs review' : null,
       icon: <FaClipboardList />,
       to: '/admin-requests',
+    },
+    {
+      label: 'Visits to Confirm',
+      value: counts?.pendingVisits,
+      note: counts?.pendingVisits ? 'awaiting a reply' : null,
+      icon: <FaCalendarCheck />,
+      to: '/admin-visits',
     },
     { label: 'Total Properties', value: counts?.totalProperties, icon: <FaBuilding />, to: '/admin-list' },
     { label: 'Available', value: counts?.availableProperties, icon: <FaCheckCircle />, to: '/admin-list' },
@@ -71,7 +80,9 @@ const AdminDashboard = () => {
           ))}
         </div>
 
-        <div className="row g-4 mt-2">
+        <DashboardCharts />
+
+        <div className="row g-4 mt-4">
           <div className="col-lg-6">
             <div className="form-box h-100">
               <div className="d-flex justify-content-between align-items-center mb-3">
@@ -79,6 +90,7 @@ const AdminDashboard = () => {
                 <Link to="/admin-sold" className="text-decoration-none">View all</Link>
               </div>
               {data?.recentSales?.length ? (
+                <div className="table-responsive">
                 <table className="table table-sm align-middle mb-0">
                   <thead>
                     <tr><th>Property</th><th>Type</th><th>Buyer</th><th>Price</th><th>Date</th></tr>
@@ -89,12 +101,13 @@ const AdminDashboard = () => {
                         <td>{sale.title}</td>
                         <td>{sale.dealType === 'rent' ? 'Rented' : 'Sold'}</td>
                         <td>{sale.buyer}</td>
-                        <td>{formatPrice(sale.price, sale.listingType)}</td>
+                        <td>{formatPrice(sale.price, sale.listingType)}<RupeePrice price={sale.price} listingType={sale.listingType} /></td>
                         <td>{formatDate(sale.date)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                </div>
               ) : (
                 <p className="featuredp mb-0">No deals yet.</p>
               )}
@@ -108,6 +121,7 @@ const AdminDashboard = () => {
                 <Link to="/admin-contact" className="text-decoration-none">View all</Link>
               </div>
               {data?.recentEnquiries?.length ? (
+                <div className="table-responsive">
                 <table className="table table-sm align-middle mb-0">
                   <thead>
                     <tr><th>Name</th><th>Message</th><th>Date</th></tr>
@@ -125,6 +139,7 @@ const AdminDashboard = () => {
                     ))}
                   </tbody>
                 </table>
+                </div>
               ) : (
                 <p className="featuredp mb-0">No enquiries yet.</p>
               )}

@@ -4,7 +4,8 @@ import NavBar from '../landingComponents/NavBar'
 import PageHeader from '../common/PageHeader';
 import AccountTabs from '../common/AccountTabs';
 import { api, getImageUrl } from '../../config/api';
-import { formatPrice, dealLabel } from '../../config/property';
+import { formatPrice, formatPlace, dealLabel } from '../../config/property';
+import RupeePrice from '../common/RupeePrice';
 
 const UserBoughtList = () => {
   const [list, setList] = useState([])
@@ -47,10 +48,10 @@ const UserBoughtList = () => {
                     <td>
                       <span className={`badge ${item.dealType === 'rent' ? 'bg-info text-dark' : 'bg-success'}`}>{dealLabel(item.dealType)}</span>
                     </td>
-                    <td>{formatPrice(item?.price, item?.listingType)}</td>
+                    <td>{formatPrice(item?.price, item?.listingType)}<RupeePrice price={item?.price} listingType={item?.listingType} /></td>
                     <td>{item?.bedrooms || '–'} / {item?.bathrooms || '–'}</td>
                     <td>{item?.area ? `${item.area.toLocaleString('en-US')} sq ft` : '–'}</td>
-                    <td>{item?.location}</td>
+                    <td>{formatPlace(item)}</td>
                     <td><img height="60" width="100" src={getImageUrl(item?.pic)} alt={item?.title} /></td>
                   </tr>
                 ))}

@@ -5,7 +5,8 @@ import { IoSearch, IoLocationOutline, IoHomeOutline, IoPricetagOutline } from 'r
 import PropertyFacts from '../common/PropertyFacts';
 import { api, getImageUrl } from '../../config/api';
 import { SITE } from '../../config/site';
-import { PROPERTY_TYPES, LISTING_TYPES, labelFor, formatPrice } from '../../config/property';
+import { PROPERTY_TYPES, LISTING_TYPES, labelFor, formatPrice, formatPlace } from '../../config/property';
+import RupeePrice from '../common/RupeePrice';
 
 // Price choices for the search panel. Sale prices and monthly rents are on
 // very different scales, so each mode has its own list.
@@ -132,10 +133,13 @@ const Hero = ({ stats }) => {
                 </div>
                 <div className="dh-listing-card-body">
                   <h3>{featured.title}</h3>
-                  <p className="dh-listing-card-location"><IoLocationOutline aria-hidden="true" /> {featured.location}</p>
+                  <p className="dh-listing-card-location"><IoLocationOutline aria-hidden="true" /> {formatPlace(featured)}</p>
                   <PropertyFacts property={featured} />
                   <div className="dh-listing-card-foot">
-                    <p className="dh-price">{formatPrice(featured.price, featured.listingType)}</p>
+                    <p className="dh-price">
+                      {formatPrice(featured.price, featured.listingType)}
+                      <RupeePrice price={featured.price} listingType={featured.listingType} />
+                    </p>
                     <Link to={`/property/${featured._id}`} className="dh-round-link" aria-label={`View details of ${featured.title}`}>
                       <GoArrowUpRight />
                     </Link>

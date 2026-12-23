@@ -51,19 +51,37 @@ const uploadFailed = (cause) => {
   return err;
 };
 
-// Returns { file } for a valid image, { status, error } for a rejected one,
-// or {} when the field was not sent.
-export const getImage = (req, field) => {
-  let file = req.files?.[field];
-  if (Array.isArray(file)) file = file[0];
-  if (!file) return {};
+// Why an uploaded file cannot be used as an image, or null if it can.
+const imageError = (file) => {
   if (file.truncated) {
     return { status: 413, error: "Image is too large (max 5 MB)." };
   }
   if (!IMAGE_TYPES[file.mimetype]) {
     return { status: 400, error: "Only JPG, PNG, WEBP, GIF or AVIF images are allowed." };
   }
-  return { file };
+  return null;
+};
+
+// Returns { file } for a valid image, { status, error } for a rejected one,
+// or {} when the field was not sent.
+export const getImage = (req, field) => {
+  let file = req.files?.[field];
+  if (Array.isArray(file)) file = file[0];
+  if (!file) return {};
+  return imageError(file) ?? { file };
+};
+
+// Every image sent in a field that may hold several files. Returns
+// { files } (empty when none were sent) or { status, error } if any of them
+// is not a valid image.
+export const getImages = (req, field) => {
+  const sent = req.files?.[field];
+  const files = Array.isArray(sent) ? sent : sent ? [sent] : [];
+  for (const file of files) {
+    const error = imageError(file);
+    if (error) return error;
+  }
+  return { files };
 };
 
 // Stores an image and returns what the database should keep for it: a
@@ -87,6 +105,19 @@ export const saveImage = async (file) => {
   return name;
 };
 
+// Saves several images in order. If one fails, the ones already saved are
+// removed again before the error is thrown.
+export const saveImages = async (files) => {
+  const saved = [];
+  try {
+    for (const file of files) saved.push(await saveImage(file));
+  } catch (err) {
+    await Promise.all(saved.map(removeImage));
+    throw err;
+  }
+  return saved;
+};
+
 export const removeImage = async (name) => {
   if (!name) return;
   if (isRemote(name)) {
@@ -108,7 +139,7 @@ export const removeImage = async (name) => {
 export const removeImageIfUnused = async (name) => {
   if (!name) return;
   const inUse =
-    (await propertyModel.exists({ pic: name })) ||
+    (await propertyModel.exists({ $or: [{ pic: name }, { gallery: name }] })) ||
     (await userModel.exists({ profile: name }));
   if (!inUse) await removeImage(name);
 };

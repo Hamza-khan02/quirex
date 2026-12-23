@@ -27,9 +27,13 @@ const bearerToken = (req) => {
   return header.startsWith("Bearer ") ? header.slice(7) : "";
 };
 
+// A login from before the password was last reset no longer counts.
+const loggedInBeforeReset = (user, payload) =>
+  Boolean(user.passwordChangedAt) && payload.iat * 1000 < user.passwordChangedAt.getTime();
+
 // Requires "Authorization: Bearer <token>" and loads the user into req.user.
-// The user is re-read from the database so a deleted account or a role change
-// takes effect immediately.
+// The user is re-read from the database so a deleted account, a role change
+// or a password reset takes effect immediately.
 export const authenticate = async (req, res, next) => {
   const token = bearerToken(req);
   if (!token) return send(res, 401, "Please log in first.");
@@ -41,9 +45,10 @@ export const authenticate = async (req, res, next) => {
     return send(res, 401, "Your session has expired. Please log in again.");
   }
 
-  const user = await userModel.findById(payload.sub);
+  const user = await userModel.findById(payload.sub).select("+passwordChangedAt");
   if (!user) return send(res, 401, "Account not found. Please log in again.");
   if (user.isBlocked) return send(res, 401, "Your account has been blocked.");
+  if (loggedInBeforeReset(user, payload)) return send(res, 401, "Your password was changed. Please log in again.");
 
   req.user = user;
   next();
@@ -56,8 +61,8 @@ export const optionalAuth = async (req, res, next) => {
   if (token) {
     try {
       const payload = jwt.verify(token, JWT_SECRET);
-      const user = await userModel.findById(payload.sub);
-      if (user && !user.isBlocked) req.user = user;
+      const user = await userModel.findById(payload.sub).select("+passwordChangedAt");
+      if (user && !user.isBlocked && !loggedInBeforeReset(user, payload)) req.user = user;
     } catch {
       // Treat the request as anonymous.
     }

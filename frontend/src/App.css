@@ -3,9 +3,15 @@
    base        page defaults, layout helpers, headings, motion
    components  glass surfaces, buttons, forms, tables, navbar, cards, footer
    home        the home page hero and sections
-   pages       inner pages: details, login, about, services, contact, profile */
+   pages       inner pages: details, login, about, services, contact, profile
+   assistant   the "Ask AI" button and chat window
+   charts      the admin dashboard's charts, featured badge and export buttons
+   maps        the results map, a property's location and the pin picker */
 @import "./styles/tokens.css";
 @import "./styles/base.css";
 @import "./styles/components.css";
 @import "./styles/home.css";
 @import "./styles/pages.css";
+@import "./styles/assistant.css";
+@import "./styles/charts.css";
+@import "./styles/maps.css";

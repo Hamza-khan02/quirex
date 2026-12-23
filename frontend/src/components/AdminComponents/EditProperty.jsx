@@ -47,6 +47,7 @@ const EditProperty = () => {
           submitLabel="Save Changes"
           defaultValues={property}
           currentImage={property.pic}
+          currentGallery={property.gallery ?? []}
           onSubmit={updateProperty}
         />
       )}

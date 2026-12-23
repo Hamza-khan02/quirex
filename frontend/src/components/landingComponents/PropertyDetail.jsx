@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { IoBedOutline, IoLocationOutline, IoHomeOutline } from 'react-icons/io5';
 import { LuBath } from 'react-icons/lu';
@@ -9,9 +9,52 @@ import PropertyReviews from './PropertyReviews';
 import BuyButton from '../common/BuyButton';
 import StarRating from '../common/StarRating';
 import WishlistButton from '../common/WishlistButton';
-import { api, getImageUrl } from '../../config/api';
+import PropertyGallery from '../common/PropertyGallery';
+import EmiCalculator from '../common/EmiCalculator';
+import ScheduleVisit from '../common/ScheduleVisit';
+import CompareButton from '../common/CompareButton';
+import AmenityList from '../common/Amenities';
+import RecentlyViewed from '../common/RecentlyViewed';
+import { api } from '../../config/api';
 import { getUser } from '../../config/auth';
-import { PROPERTY_TYPES, LISTING_TYPES, STATUS_LABELS, labelFor, formatPrice } from '../../config/property';
+import { recordView } from '../../config/recent';
+import { PROPERTY_TYPES, LISTING_TYPES, STATUS_LABELS, labelFor, formatPrice, formatPlace } from '../../config/property';
+import RupeePrice from '../common/RupeePrice';
+import { directionsUrl, openStreetMapUrl, pointNote } from '../../config/map';
+
+// Leaflet loads with the first map a visitor sees.
+const PlaceMap = lazy(() => import('../map/PlaceMap'));
+
+// Where the property is: its address and a map, with links to get there.
+const PropertyLocation = ({ property }) => {
+  const point = property.mapPoint;
+  return (
+    <section className="amenity-card dh-detail-body" aria-labelledby="property-location">
+      <h2 id="property-location">Location</h2>
+      <p className="dh-detail-address"><IoLocationOutline aria-hidden="true" />{formatPlace(property, { full: true })}</p>
+      {point ? (
+        <>
+          <Suspense fallback={<div className="dh-map dh-map-md dh-map-loading">Loading the map…</div>}>
+            <PlaceMap point={point} title={property.title} />
+          </Suspense>
+          {point.approximate && (
+            <p className="form-text mb-0 mt-2">
+              The exact spot isn't marked yet: the map shows {pointNote(point, property)}. Ask us for the address.
+            </p>
+          )}
+          <div className="dh-map-links">
+            <a href={directionsUrl(point)} target="_blank" rel="noopener noreferrer">
+              {point.approximate ? 'Directions to the area' : 'Get directions'} (Google Maps)
+            </a>
+            <a href={openStreetMapUrl(point)} target="_blank" rel="noopener noreferrer">View on OpenStreetMap</a>
+          </div>
+        </>
+      ) : (
+        <p className="featuredp mb-0">The map will appear once the property's city or pincode is added.</p>
+      )}
+    </section>
+  );
+};
 
 const backPathFor = (user) => {
   if (user?.userType === 'admin') return '/admin-list';
@@ -40,6 +83,12 @@ const PropertyDetail = () => {
   useEffect(() => {
     fetchProperty();
   }, [fetchProperty]);
+
+  // Remember the property for the Recently Viewed list.
+  const loadedId = property?._id;
+  useEffect(() => {
+    if (loadedId) recordView(loadedId);
+  }, [loadedId]);
 
   const facts = property ? [
     property.bedrooms > 0 && { key: 'bed', icon: <IoBedOutline />, text: plural(property.bedrooms, 'Bedroom') },
@@ -71,21 +120,20 @@ const PropertyDetail = () => {
             </ol>
 
             <div className="dh-detail-grid">
-              <div className="dh-detail-media">
-                <img src={getImageUrl(property.pic)} alt={property.title} />
+              <PropertyGallery key={property._id} photos={[property.pic, ...(property.gallery ?? [])].filter(Boolean)} title={property.title}>
                 <div className="dh-pcard-badges">
                   <span className={`dh-chip ${property.listingType === 'rent' ? 'dh-chip-rent' : ''}`}>{labelFor(LISTING_TYPES, property.listingType)}</span>
                   <span className="dh-chip dh-chip-plain">{labelFor(PROPERTY_TYPES, property.propertyType)}</span>
                   {property.status !== 'available' && <span className="dh-chip dh-chip-dark">{STATUS_LABELS[property.status]}</span>}
                 </div>
-              </div>
+              </PropertyGallery>
 
               <aside className="dh-detail-panel dh-glass">
                 <div className="d-flex justify-content-between align-items-start gap-3">
                   <h1>{property.title}</h1>
                   <WishlistButton property={property} className="flex-shrink-0" />
                 </div>
-                <p className="dh-detail-location"><IoLocationOutline aria-hidden="true" />{property.location}</p>
+                <p className="dh-detail-location"><IoLocationOutline aria-hidden="true" />{formatPlace(property, { full: true })}</p>
                 <p className="mb-0 small">
                   {property.rating?.count > 0 ? (
                     <>
@@ -105,6 +153,7 @@ const PropertyDetail = () => {
                 <div className="dh-detail-price">
                   <small>{property.listingType === 'rent' ? 'Monthly rent' : 'Price'}</small>
                   <strong>{formatPrice(property.price, property.listingType)}</strong>
+                  <RupeePrice price={property.price} listingType={property.listingType} note />
                 </div>
 
                 <ul className="dh-detail-facts">
@@ -120,6 +169,7 @@ const PropertyDetail = () => {
                   ) : (
                     <Link to={`/contact?property=${property._id}`} className="dh-btn">Enquire About This Property</Link>
                   )}
+                  <CompareButton property={property} variant="detail" />
                 </div>
 
                 <Link to={backPathFor(user)} className="dh-back-link"><FaArrowLeft aria-hidden="true" /> Back to properties</Link>
@@ -129,9 +179,26 @@ const PropertyDetail = () => {
             <section className="amenity-card dh-detail-body">
               <h2>About this property</h2>
               <p>{property.description}</p>
+              {property.amenities?.length > 0 && (
+                <>
+                  <h3 className="dh-amenities-title">Amenities</h3>
+                  <AmenityList amenities={property.amenities} />
+                </>
+              )}
             </section>
 
+            <PropertyLocation property={property} />
+
+            {(property.listingType === 'sale' || (!property.isSold && user?.userType !== 'admin')) && (
+              <div className="dh-detail-tools">
+                {property.listingType === 'sale' && <EmiCalculator price={property.price} />}
+                <ScheduleVisit property={property} />
+              </div>
+            )}
+
             <PropertyReviews propertyId={property._id} onChange={fetchProperty} />
+
+            <RecentlyViewed key={property._id} excludeId={property._id} />
           </>
         )}
       </div>

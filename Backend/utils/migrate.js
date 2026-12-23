@@ -1,4 +1,5 @@
 import { propertyModel } from "../model/table.js";
+import { guessPlace } from "./locations.js";
 
 // Older properties stored price and area as text, and "area" held the number
 // of bedrooms. This converts them once, at startup:
@@ -51,5 +52,23 @@ export const migrateProperties = async () => {
 
   if (oldDocs.length) {
     console.log(`Converted ${oldDocs.length} properties to the new format.`);
+  }
+};
+
+// Properties saved before places existed get a state, city and pincode
+// guessed from their location text: "Pune" or "Baner, Pune" -> Pune,
+// Maharashtra. Ones that can't be placed for certain get empty values, so
+// each property is looked at once. The admin can set the place later.
+export const migratePlaces = async () => {
+  const collection = propertyModel.collection;
+  const oldDocs = await collection.find({ state: { $exists: false } }, { projection: { location: 1 } }).toArray();
+  let placed = 0;
+  for (const doc of oldDocs) {
+    const place = guessPlace(doc.location) ?? { state: "", city: "", pincode: "" };
+    if (place.state) placed += 1;
+    await collection.updateOne({ _id: doc._id }, { $set: place });
+  }
+  if (oldDocs.length) {
+    console.log(`Added a state and city to ${placed} of ${oldDocs.length} older properties.`);
   }
 };

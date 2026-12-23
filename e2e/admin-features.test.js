@@ -101,7 +101,14 @@ test("contact, admin dashboard, enquiries, editing, blocking and buying", async 
   await page.waitForURL(/\/admin-edit\//);
   await page.waitForSelector('[name="title"]');
   await check("edit form is prefilled", (await page.inputValue('[name="title"]')) === "Villa" && (await page.inputValue('[name="price"]')) === "500");
+  // Added with only "Delhi" as its location: the state was worked out from
+  // it, the district must be chosen before saving.
+  await check("edit form: state worked out from the location", (await page.inputValue("#pf-state")) === "Delhi" && (await page.inputValue("#pf-city")) === "");
   await page.fill('[name="price"]', "999");
+  await submit();
+  await page.getByText("Choose the city or district.").waitFor();
+  await check("edit form: asks for the district", true);
+  await page.selectOption("#pf-city", "New Delhi");
   await submit();
   await check("edit saves", (await swal()).includes("updated"));
   await swalOk();

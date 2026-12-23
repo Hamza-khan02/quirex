@@ -10,6 +10,7 @@ import { LuPhoneCall } from 'react-icons/lu';
 import NavBar from './NavBar';
 import PageHeader from '../common/PageHeader';
 import SocialLinks from '../common/SocialLinks';
+import { formatPlace } from '../../config/property';
 import { api } from '../../config/api';
 import { getUser } from '../../config/auth';
 import { SITE } from '../../config/site';
@@ -93,7 +94,7 @@ const ContactUs = () => {
               <p className="featuredp mb-4">We read every message and reply by email.</p>
               {property && (
                 <div className="alert alert-light">
-                  Enquiry about: <b>{property.title}</b> ({property.location})
+                  Enquiry about: <b>{property.title}</b> ({formatPlace(property)})
                 </div>
               )}
               <form onSubmit={handleSubmit(handleSend)}>

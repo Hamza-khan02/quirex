@@ -122,6 +122,13 @@
   letter-spacing: -0.02em;
 }
 
+.dh-detail-price .dh-inr {
+  margin-top: 2px;
+  color: var(--dh-ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
 .dh-detail-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -189,6 +196,816 @@
   margin-top: 56px;
 }
 
+/* ---------- Photo gallery ---------- */
+.dh-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dh-gallery-nav {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--dh-glass-border);
+  border-radius: 50%;
+  background: var(--dh-surface-strong);
+  color: var(--dh-ink);
+  font-size: 20px;
+  box-shadow: var(--dh-shadow-sm);
+  transform: translateY(-50%);
+  transition: transform 0.2s var(--dh-ease), background-color 0.2s;
+}
+
+.dh-gallery-nav:hover {
+  background: #fff;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.dh-gallery-prev {
+  left: 16px;
+}
+
+.dh-gallery-next {
+  right: 16px;
+}
+
+.dh-gallery-count {
+  position: absolute;
+  z-index: 2;
+  right: 18px;
+  bottom: 16px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(43, 42, 94, 0.72);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.dh-gallery-thumbs {
+  display: flex;
+  gap: 10px;
+  padding: 2px;
+  overflow-x: auto;
+}
+
+.dh-gallery-thumb {
+  flex: 0 0 auto;
+  width: 92px;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--dh-gradient-cool);
+  opacity: 0.7;
+  transition: opacity 0.2s, border-color 0.2s;
+}
+
+.dh-gallery-thumb:hover,
+.dh-gallery-thumb.is-active {
+  opacity: 1;
+}
+
+.dh-gallery-thumb.is-active {
+  border-color: var(--dh-blue-deep);
+}
+
+.dh-gallery-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- EMI calculator and site visits ---------- */
+.dh-detail-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 28px;
+  margin-top: 28px;
+  align-items: start;
+}
+
+.dh-detail-tools > :only-child {
+  max-width: 640px;
+}
+
+.dh-tool.amenity-card {
+  padding: 28px;
+  text-align: left;
+}
+
+.dh-tool-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.dh-tool-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.dh-tool-head p {
+  margin: 0;
+  color: var(--dh-muted);
+  font-size: 0.9rem;
+}
+
+/* Bootstrap styles every legend as a big heading; these are field labels. */
+legend.form-label {
+  float: none;
+  font-size: 0.85rem;
+}
+
+.dh-tool-note {
+  margin: 14px 0 0;
+  color: var(--dh-muted);
+  font-size: 0.8rem;
+}
+
+.dh-emi-field {
+  margin-bottom: 16px;
+}
+
+/* Slider knobs in the brand ink instead of Bootstrap's blue. */
+.dh-tool .form-range::-webkit-slider-thumb {
+  background-color: var(--dh-ink);
+}
+
+.dh-tool .form-range::-moz-range-thumb {
+  background-color: var(--dh-ink);
+}
+
+.dh-tool .form-range::-webkit-slider-thumb:active {
+  background-color: var(--dh-blue-deep);
+}
+
+.dh-tool .form-range::-moz-range-thumb:active {
+  background-color: var(--dh-blue-deep);
+}
+
+.dh-tool .form-range:focus::-webkit-slider-thumb {
+  box-shadow: 0 0 0 1px #fff, 0 0 0 4px rgba(141, 185, 240, 0.6);
+}
+
+.dh-tool .form-range:focus::-moz-range-thumb {
+  box-shadow: 0 0 0 1px #fff, 0 0 0 4px rgba(141, 185, 240, 0.6);
+}
+
+.dh-emi-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+}
+
+.dh-emi-label label {
+  color: var(--dh-ink);
+  font-weight: 600;
+}
+
+.dh-emi-label span {
+  color: var(--dh-blue-deep);
+  font-weight: 600;
+}
+
+.dh-emi-result {
+  margin-top: 6px;
+  padding: 16px 18px;
+  border-radius: var(--dh-radius);
+  background: var(--dh-gradient);
+}
+
+.dh-emi-result small {
+  display: block;
+  color: var(--dh-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dh-emi-result strong {
+  display: block;
+  color: var(--dh-ink);
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.dh-emi-result span {
+  color: var(--dh-text);
+  font-size: 0.85rem;
+}
+
+.dh-emi-result .dh-inr {
+  margin-bottom: 2px;
+  color: var(--dh-ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* Principal (blue) against interest (peach) as a share of the total paid. */
+.dh-emi-split {
+  height: 10px;
+  margin: 18px 0 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--dh-peach);
+}
+
+.dh-emi-principal {
+  display: block;
+  height: 100%;
+  background: var(--dh-blue);
+  transition: width 0.3s var(--dh-ease);
+}
+
+.dh-emi-breakdown {
+  margin: 0;
+}
+
+.dh-emi-breakdown div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--dh-line);
+  font-size: 0.9rem;
+}
+
+.dh-emi-breakdown dt {
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+}
+
+.dh-emi-breakdown dd {
+  margin: 0;
+  color: var(--dh-ink);
+  font-weight: 600;
+  text-align: right;
+}
+
+.dh-emi-breakdown .dh-emi-total {
+  border-bottom: 0;
+}
+
+.dh-emi-total dt,
+.dh-emi-total dd {
+  color: var(--dh-ink);
+  font-weight: 700;
+}
+
+.dh-emi-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+
+.dh-emi-dot-principal {
+  background: var(--dh-blue);
+}
+
+.dh-emi-dot-interest {
+  background: var(--dh-peach);
+}
+
+.dh-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dh-slot {
+  padding: 7px 14px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--dh-ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.dh-slot:hover:not(:disabled) {
+  border-color: var(--dh-blue-deep);
+}
+
+.dh-slot.is-selected {
+  border-color: var(--dh-ink);
+  background: var(--dh-ink);
+  color: #fff;
+}
+
+.dh-slot:disabled {
+  color: var(--dh-subtle);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.dh-visit-when {
+  margin: 12px 0 4px;
+  color: var(--dh-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.dh-visit-when span {
+  display: block;
+  color: var(--dh-text);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.dh-visit-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--dh-radius-sm);
+  background: var(--dh-lavender);
+  font-size: 0.9rem;
+}
+
+/* ---------- Amenities ---------- */
+.dh-amenities-title {
+  margin: 26px 0 14px;
+  font-size: 1.05rem;
+}
+
+.dh-amenities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dh-amenities li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--dh-line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--dh-text);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+/* Amenity checkboxes drawn as toggle chips (property form and filters). */
+.dh-amenity-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dh-amenity-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--dh-ink);
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.dh-amenity-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dh-amenity-option svg {
+  color: var(--dh-blue-deep);
+  transition: color 0.2s;
+}
+
+.dh-amenity-option:hover {
+  border-color: var(--dh-blue-deep);
+}
+
+.dh-amenity-option:has(input:checked) {
+  border-color: var(--dh-ink);
+  background: var(--dh-ink);
+  color: #fff;
+}
+
+.dh-amenity-option:has(input:checked) svg {
+  color: var(--dh-blue);
+}
+
+.dh-amenity-option:has(input:focus-visible) {
+  outline: 2px solid var(--dh-blue-deep);
+  outline-offset: 2px;
+}
+
+.dh-amenity-picker-sm .dh-amenity-option {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
+
+/* ---------- Compare ---------- */
+.dh-compare-pill {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px 5px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--dh-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  -webkit-backdrop-filter: var(--dh-blur);
+  backdrop-filter: var(--dh-blur);
+  box-shadow: var(--dh-shadow-sm);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.dh-compare-pill:hover {
+  background: #fff;
+}
+
+.dh-compare-pill.is-on {
+  border-color: var(--dh-ink);
+  background: var(--dh-ink);
+  color: #fff;
+}
+
+.dh-compare-bar {
+  position: fixed;
+  z-index: 1040;
+  left: 50%;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 24px);
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--dh-glass-border);
+  border-radius: 999px;
+  background: var(--dh-surface-strong);
+  -webkit-backdrop-filter: var(--dh-blur);
+  backdrop-filter: var(--dh-blur);
+  box-shadow: var(--dh-shadow-lg);
+  transform: translateX(-50%);
+}
+
+.dh-compare-bar p {
+  color: var(--dh-ink);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.dh-compare-bar-hint {
+  color: var(--dh-muted);
+}
+
+.dh-compare-clear {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--dh-muted);
+  font-size: 20px;
+}
+
+.dh-compare-clear:hover {
+  background: var(--dh-lavender);
+  color: var(--dh-ink);
+}
+
+.dh-compare-bar .dh-btn {
+  white-space: nowrap;
+}
+
+/* On phones the bar spans the screen and drops the icon and hint. */
+@media (max-width: 575.98px) {
+  .dh-compare-bar {
+    right: 12px;
+    left: 12px;
+    gap: 8px;
+    max-width: none;
+    transform: none;
+  }
+
+  .dh-compare-bar > .dh-icon,
+  .dh-compare-bar-hint {
+    display: none;
+  }
+
+  .dh-compare-bar p {
+    flex: 1;
+    min-width: 0;
+    padding-left: 8px;
+    font-size: 0.85rem;
+    white-space: normal;
+  }
+}
+
+/* Keep the end of the footer clear of the floating bar. */
+body.has-compare-bar .footer-bottom {
+  padding-bottom: 96px;
+}
+
+.dh-compare-note {
+  margin-bottom: 16px;
+  color: var(--dh-muted);
+  text-align: center;
+}
+
+.dh-compare-wrap {
+  padding: 8px;
+  border: 1px solid var(--dh-glass-border);
+  border-radius: var(--dh-radius-lg);
+  background: var(--dh-surface-strong);
+  box-shadow: var(--dh-shadow);
+}
+
+.dh-compare-table {
+  width: 100%;
+  min-width: calc(170px + var(--dh-compare-cols, 3) * 230px);
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.dh-compare-table th,
+.dh-compare-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--dh-line);
+  color: var(--dh-text);
+  font-size: 0.92rem;
+  vertical-align: middle;
+}
+
+.dh-compare-table thead th,
+.dh-compare-table thead td {
+  border-bottom: 0;
+  vertical-align: top;
+}
+
+/* Row labels stay in view while the table scrolls sideways on phones. */
+.dh-compare-table th[scope="row"],
+.dh-compare-table thead td:first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  width: 170px;
+  background: #fff;
+  color: var(--dh-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.dh-compare-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.dh-compare-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dh-compare-head img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--dh-radius);
+}
+
+.dh-compare-title {
+  color: var(--dh-ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dh-compare-title:hover {
+  color: var(--dh-blue-deep);
+}
+
+.dh-compare-remove {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--dh-ink);
+  font-size: 18px;
+  box-shadow: var(--dh-shadow-sm);
+}
+
+.dh-compare-remove:hover {
+  background: #fff;
+  color: var(--dh-danger);
+}
+
+.dh-compare-table td.is-best {
+  background: rgba(141, 185, 240, 0.18);
+  color: var(--dh-ink);
+  font-weight: 600;
+}
+
+.dh-best-tag {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--dh-ink);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.dh-compare-table .dh-compare-group th[scope="row"] {
+  position: static;
+  background: var(--dh-lavender);
+  color: var(--dh-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dh-compare-amenity {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dh-compare-amenity svg {
+  color: var(--dh-blue-deep);
+}
+
+.dh-yes {
+  color: #1d7a52;
+  font-size: 1rem;
+}
+
+.dh-no {
+  color: var(--dh-subtle);
+}
+
+/* ---------- Recently viewed ---------- */
+.dh-recent {
+  margin-top: 56px;
+}
+
+.dh-recent-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.dh-recent-list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(250px, 290px);
+  gap: 14px;
+  margin: 0;
+  padding: 4px 2px 12px;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+}
+
+.dh-recent-list li {
+  scroll-snap-align: start;
+}
+
+.dh-recent-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 10px;
+  border: 1px solid var(--dh-glass-border);
+  border-radius: var(--dh-radius);
+  background: var(--dh-surface);
+  box-shadow: var(--dh-shadow-sm);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.25s var(--dh-ease), box-shadow 0.25s var(--dh-ease);
+}
+
+.dh-recent-item:hover {
+  box-shadow: var(--dh-shadow);
+  transform: translateY(-2px);
+}
+
+.dh-recent-item img {
+  flex-shrink: 0;
+  width: 84px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
+.dh-recent-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dh-recent-text strong,
+.dh-recent-location {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dh-recent-text strong {
+  color: var(--dh-ink);
+  font-size: 0.95rem;
+}
+
+.dh-recent-location {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--dh-muted);
+  font-size: 0.8rem;
+}
+
+.dh-recent-price {
+  color: var(--dh-blue-deep);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* Existing gallery photos in the admin's property form. */
+.dh-form-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dh-form-photo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 120px;
+}
+
+.dh-form-photo img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 10px;
+  transition: opacity 0.2s, filter 0.2s;
+}
+
+.dh-form-photo.is-removed img {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
 @media (max-width: 991.98px) {
   .dh-detail-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -201,8 +1018,19 @@
 
 @media (max-width: 575.98px) {
   .dh-detail-panel,
-  .dh-detail-body {
+  .dh-detail-body,
+  .dh-tool.amenity-card {
     padding: 22px;
+  }
+
+  .dh-gallery-thumb {
+    width: 72px;
+  }
+
+  .dh-gallery-nav {
+    width: 38px;
+    height: 38px;
+    font-size: 17px;
   }
 
   /* Keep "1,260 sq ft" and "2 Bathrooms" on one line on phones. */
@@ -648,4 +1476,61 @@
 
 .dh-dash-card .counter-number {
   font-size: 2rem;
+}
+
+/* Login: "Forgot password?" on the password label's line. */
+.dh-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dh-forgot-link {
+  margin-bottom: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* Forgot and reset password: the message after the form. */
+.dh-auth-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.dh-auth-done-icon {
+  margin-bottom: 8px;
+  font-size: 2.4rem;
+  color: var(--dh-blue-deep);
+}
+
+.dh-auth-done-icon.is-problem {
+  color: var(--dh-muted);
+}
+
+.dh-auth-done h2 {
+  margin: 0 0 4px;
+  font-size: 1.35rem;
+}
+
+.dh-auth-done p {
+  margin: 0 0 16px;
+  color: var(--dh-text);
+}
+
+.dh-auth-done .btn-login {
+  width: 100%;
+  padding: 0.85rem 1.5rem;
+}
+
+.dh-auth-done .btn-link {
+  color: var(--dh-blue-deep);
+  font-weight: 600;
+}
+
+.dh-auth-done .btn-link:hover {
+  color: var(--dh-ink);
 }

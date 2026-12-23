@@ -5,12 +5,15 @@
 import { spawn, execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import zlib from "node:zlib";
 import { chromium } from "playwright-core";
+import { startFakeSmtp } from "../Backend/test/fakeSmtp.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const BACKEND = path.join(ROOT, "Backend");
@@ -42,6 +45,58 @@ const freePort = () =>
     });
   });
 
+// A 256 x 256 map tile: a pale grid, so maps in screenshots read as maps
+// without fetching real tiles.
+const gridTile = () => {
+  const size = 256;
+  const rows = [];
+  for (let y = 0; y < size; y++) {
+    const row = Buffer.alloc(1 + size * 3);
+    for (let x = 0; x < size; x++) {
+      const line = x % 64 === 0 || y % 64 === 0;
+      row.set(line ? [214, 222, 232] : [236, 240, 245], 1 + x * 3);
+    }
+    rows.push(row);
+  }
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(zlib.crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", zlib.deflateSync(Buffer.concat(rows))),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+};
+
+// Serves the grid tile for every map tile the app asks for. `tiles.count`
+// says how many were asked for.
+const startTileServer = async () => {
+  const png = gridTile();
+  const tiles = { count: 0 };
+  const server = http.createServer((req, res) => {
+    tiles.count += 1;
+    res.writeHead(200, { "Content-Type": "image/png", "Access-Control-Allow-Origin": "*", "Cache-Control": "max-age=3600" });
+    res.end(png);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  tiles.url = `http://127.0.0.1:${server.address().port}/tiles/{z}/{x}/{y}.png`;
+  tiles.close = () => {
+    server.closeAllConnections();
+    server.close();
+  };
+  return tiles;
+};
+
 const waitUntil = async (condition, what, ms = 60000) => {
   const deadline = Date.now() + ms;
   while (Date.now() < deadline) {
@@ -63,7 +118,10 @@ const spawnLogged = (args, cwd, env) => {
   return child;
 };
 
-export const startApp = async (t, name) => {
+// serverEnv: extra environment variables for the API server.
+export const startApp = async (t, name, { serverEnv = {} } = {}) => {
+  // The site's emails land here (`mail` below), never in a real inbox.
+  const mail = await startFakeSmtp();
   const [apiPort, webPort] = [await freePort(), await freePort()];
   const API = `http://localhost:${apiPort}`;
   const WEB = `http://localhost:${webPort}`;
@@ -80,12 +138,32 @@ export const startApp = async (t, name) => {
     RATE_LIMIT_MAX: "1000",
     TRUST_PROXY: "0",
     UPLOAD_DIR: uploadDir,
+    // The AI assistant stays off, even if Backend/.env has a Claude API key;
+    // assistant.test.js turns it on against a fake API.
+    ASSISTANT_ENABLED: "false",
+    ANTHROPIC_API_KEY: "",
+    ANTHROPIC_AUTH_TOKEN: "",
+    ANTHROPIC_BASE_URL: "",
+    // Prices in rupees use this fixed rate rather than the live one.
+    EXCHANGE_RATE_URL: "",
+    USD_TO_INR: "90",
+    // Emails go to the fake mail server, even if Backend/.env sets up SMTP.
+    ...mail.env,
+    SMTP_USER: "",
+    SMTP_PASS: "",
+    MAIL_FROM: "",
+    APP_URL: "",
+    SITE_NAME: "",
+    ADMIN_NOTIFY_EMAIL: "",
+    ...serverEnv,
   };
 
   await mongoose.connect(env.MONGODB_URI);
   const procs = [];
   let browser;
   let page;
+  // Maps get their tiles from here, never from OpenStreetMap.
+  const tiles = await startTileServer();
   t.after(async () => {
     // The last screen, to see where a failed test stopped (CI uploads it).
     if (page) {
@@ -94,6 +172,8 @@ export const startApp = async (t, name) => {
     }
     await browser?.close();
     for (const proc of procs) proc.kill();
+    tiles.close();
+    await mail.close();
     await mongoose.connection.dropDatabase().catch(() => {});
     await mongoose.disconnect();
     fs.rmSync(uploadDir, { recursive: true, force: true });
@@ -111,7 +191,7 @@ export const startApp = async (t, name) => {
   const distDir = path.join(uploadDir, "dist");
   execFileSync(process.execPath, [vite, "build", "--outDir", distDir, "--emptyOutDir", "--logLevel", "error"], {
     cwd: FRONTEND,
-    env: { ...process.env, VITE_API_BASE_URL: API, VITE_IMAGE_BASE_URL: API },
+    env: { ...process.env, VITE_API_BASE_URL: API, VITE_IMAGE_BASE_URL: API, VITE_MAP_TILE_URL: tiles.url, VITE_MAP_ATTRIBUTION: "Test tiles" },
     stdio: "ignore",
   });
   const preview = spawnLogged([vite, "preview", "--outDir", distDir, "--port", String(webPort), "--strictPort"], FRONTEND, process.env);
@@ -147,12 +227,16 @@ export const startApp = async (t, name) => {
     }
     if (form) {
       body = new FormData();
-      for (const [key, value] of Object.entries(form)) body.append(key, value);
+      // An array sends the field once per item (several amenities, photos).
+      for (const [key, value] of Object.entries(form)) {
+        for (const item of Array.isArray(value) ? value : [value]) body.append(key, item);
+      }
     }
     return (await fetch(API + url, { method, headers, body })).json();
   };
   const png = fs.readFileSync(IMAGE_PATH);
   const image = () => new File([png], "house.png", { type: "image/png" });
 
-  return { page, API, WEB, apiCall, image, consoleProblems, backend };
+  // db: the test database, for data the app can't create yet (older records).
+  return { page, API, WEB, apiCall, image, consoleProblems, backend, db: mongoose.connection, tiles, mail };
 };

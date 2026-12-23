@@ -32,3 +32,25 @@ services:
       # disk, which the free plan wipes on every deploy and restart.
       - key: CLOUDINARY_URL
         sync: false
+      # Email for password reset links and news about requests and visits
+      # (README, "Email"). For Gmail: smtp.gmail.com, 465, the address and
+      # an app password. Without SMTP_HOST, Forgot password is turned off.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      # Optional sender, e.g. "Dream House <hello@example.com>".
+      - key: MAIL_FROM
+        sync: false
+      # Optional: who hears about new requests and visits (default: the
+      # admin accounts' emails); "off" sends none.
+      - key: ADMIN_NOTIFY_EMAIL
+        sync: false
+      # Optional: Claude API key (https://platform.claude.com) that turns on
+      # the AI property assistant. Leave it empty to keep the assistant off.
+      - key: ANTHROPIC_API_KEY
+        sync: false

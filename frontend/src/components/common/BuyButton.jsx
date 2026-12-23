@@ -4,6 +4,7 @@ import Swal from 'sweetalert2';
 import { api } from '../../config/api';
 import { getUser } from '../../config/auth';
 import { STATUS_LABELS, formatPrice } from '../../config/property';
+import { currentRupeeRate, rupeePrice } from '../../config/currency';
 
 // "Buy" for sale listings, "Rent" for rentals. Clicking sends a request that
 // the admin approves. Taken properties get a disabled Sold/Rented button, a
@@ -35,9 +36,10 @@ const BuyButton = ({ property, onBought, className = '' }) => {
   if (user.userType !== 'user') return null;
 
   const handleClick = async () => {
+    const rupees = rupeePrice(property.price, property.listingType, currentRupeeRate());
     const confirm = await Swal.fire({
       title: `${action} Property`,
-      text: `Send a request to ${action.toLowerCase()} "${property.title}" for ${formatPrice(property.price, property.listingType)}? The admin will review it, and you can follow it under Requests.`,
+      text: `Send a request to ${action.toLowerCase()} "${property.title}" for ${formatPrice(property.price, property.listingType)}${rupees ? ` (${rupees})` : ''}? The admin will review it, and you can follow it under Requests.`,
       icon: 'question',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',

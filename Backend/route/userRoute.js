@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import express from "express";
 import bcrypt from "bcryptjs";
 import { userModel, propertyModel, buyerModel, findByIds } from "../model/table.js";
@@ -5,6 +6,8 @@ import { authenticate, signToken } from "../middleware/auth.js";
 import { send } from "../utils/http.js";
 import { str, passwordField, passwordError, isEmail } from "../utils/validate.js";
 import { getImage, saveImage, removeImage, removeImageIfUnused } from "../utils/upload.js";
+import { deliver, mailWorks } from "../utils/mail.js";
+import { passwordResetEmail, passwordChangedEmail, RESET_LINK_MINUTES } from "../utils/emails.js";
 
 const router = express.Router();
 
@@ -114,6 +117,77 @@ router.put("/user-update", authenticate, async (req, res) => {
   return send(res, 200, "Profile updated successfully.", user);
 });
 
+// ---------------------------------------------------------- password reset
+
+// A reset email goes at most this often to one account, however many times
+// the form is sent; the earlier link keeps working meanwhile.
+const RESET_EMAIL_EVERY_MS = 60 * 1000;
+// The emailed token: 32 random bytes, base64url.
+const RESET_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
+
+// Body: { email }. The answer is the same whether or not an account uses the
+// email, so the form can't be used to find out who has an account.
+router.post("/forgot-password", async (req, res) => {
+  const email = str(req.body?.email);
+  if (!isEmail(email)) return send(res, 400, "Enter a valid email address.");
+  if (!mailWorks()) {
+    return send(res, 503, "Password reset by email isn't set up on this site yet. Please contact us.");
+  }
+
+  const now = Date.now();
+  const token = crypto.randomBytes(32).toString("base64url");
+  // Claims the account's email slot and stores the new token in one step.
+  const user = await userModel.findOneAndUpdate(
+    {
+      email,
+      isBlocked: { $ne: true },
+      $or: [{ resetRequestedAt: null }, { resetRequestedAt: { $lte: new Date(now - RESET_EMAIL_EVERY_MS) } }],
+    },
+    {
+      resetTokenHash: hashToken(token),
+      resetTokenExpires: new Date(now + RESET_LINK_MINUTES * 60 * 1000),
+      resetRequestedAt: new Date(now),
+    },
+    { new: true }
+  );
+  // Sent in the background, so the answer takes as long either way.
+  if (user) deliver(passwordResetEmail(user, token));
+
+  return send(
+    res,
+    200,
+    `If an account uses ${email}, we've sent it a link to choose a new password. The link works for ${RESET_LINK_MINUTES} minutes; check the spam folder if it doesn't arrive.`
+  );
+});
+
+// Body: { token, password }. Sets the new password, uses up the link and
+// logs out every device that was logged in.
+router.post("/reset-password", async (req, res) => {
+  const token = str(req.body?.token);
+  const password = passwordField(req.body?.password);
+  const badPassword = passwordError(password);
+  if (badPassword) return send(res, 400, badPassword);
+  const expired = "This reset link has expired or was already used. Ask for a new one.";
+  if (!RESET_TOKEN_PATTERN.test(token)) return send(res, 400, expired);
+
+  // Whole seconds, like the issue time in login tokens: a login right after
+  // the reset still counts.
+  const changedAt = new Date(Math.floor(Date.now() / 1000) * 1000);
+  const user = await userModel.findOneAndUpdate(
+    { resetTokenHash: hashToken(token), resetTokenExpires: { $gt: new Date() } },
+    {
+      $set: { password: await hashPassword(password), passwordChangedAt: changedAt },
+      $unset: { resetTokenHash: 1, resetTokenExpires: 1, resetRequestedAt: 1 },
+    },
+    { new: true }
+  );
+  if (!user) return send(res, 400, expired);
+
+  deliver(passwordChangedEmail(user));
+  return send(res, 200, "Your password has been changed. Log in with the new one.");
+});
+
 router.post("/user-bought-list", authenticate, async (req, res) => {
   const purchases = await buyerModel.find({ userId: String(req.user._id) }).sort({ _id: -1 });
   const properties = await findByIds(
@@ -137,6 +211,8 @@ router.post("/user-bought-list", authenticate, async (req, res) => {
         bathrooms: property.bathrooms,
         area: property.area,
         location: property.location,
+        city: property.city,
+        state: property.state,
         description: property.description,
         pic: property.pic,
       };

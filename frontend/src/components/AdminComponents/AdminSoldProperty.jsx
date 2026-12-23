@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import NavBar from '../landingComponents/NavBar'
 import PageHeader from '../common/PageHeader';
+import ExportButtons from '../common/ExportButtons';
 import Swal from 'sweetalert2';
 import { api, getImageUrl } from '../../config/api';
-import { formatPrice } from '../../config/property';
+import { formatPrice, formatPlace } from '../../config/property';
+import RupeePrice from '../common/RupeePrice';
 
 const AdminSoldProperty = () => {
   const [data, setData] = useState([])
@@ -41,7 +43,9 @@ const AdminSoldProperty = () => {
   return (
     <div>
       <NavBar />
-      <PageHeader eyebrow="Admin" title="Sold & Rented Properties" subtitle="Every completed deal and who it went to." />
+      <PageHeader eyebrow="Admin" title="Sold & Rented Properties" subtitle="Every completed deal and who it went to.">
+        <ExportButtons dataset="deals" label="all deals" />
+      </PageHeader>
       <div className="dh-container py-5">
         <div>
           <div className="table-responsive">
@@ -73,8 +77,8 @@ const AdminSoldProperty = () => {
                     <td>{item?.email}</td>
                     <td>{item?.contact}</td>
                     <td>{item?.title}</td>
-                    <td>{formatPrice(item?.price, item?.listingType)}</td>
-                    <td>{item?.location}</td>
+                    <td>{formatPrice(item?.price, item?.listingType)}<RupeePrice price={item?.price} listingType={item?.listingType} /></td>
+                    <td>{formatPlace(item)}</td>
                     <td>{item?.pic && <img height="60" width="100" src={getImageUrl(item.pic)} alt='' />}</td>
                     <td><button onClick={() => handleDelete(item)} className='btn btn-sm btn-outline-danger'>Delete</button></td>
                   </tr>

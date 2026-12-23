@@ -7,18 +7,47 @@ import {
   reviewModel,
   requestModel,
   wishlistModel,
+  visitModel,
   viewerContext,
   findByIds,
   dealsByProperty,
   ratingSummaries,
   withStatus,
+  mapPointOf,
   PROPERTY_TYPES,
   LISTING_TYPES,
+  AMENITIES,
+  MAX_GALLERY,
+  MAX_FEATURED,
 } from "../model/table.js";
 import { authenticate, optionalAuth, requireRole } from "../middleware/auth.js";
 import { send } from "../utils/http.js";
-import { str, num, escapeRegex, isObjectId } from "../utils/validate.js";
-import { getImage, saveImage, removeImage, removeImageIfUnused } from "../utils/upload.js";
+import { str, strList, num, isObjectId } from "../utils/validate.js";
+import { propertyFilter, SORTS } from "../utils/propertySearch.js";
+import { rupeesToDollars } from "../utils/exchangeRate.js";
+import { resolvePlace, guessPlace, insideIndia, findState, findCities } from "../utils/locations.js";
+import {
+  getImage,
+  getImages,
+  saveImages,
+  removeImage,
+  removeImageIfUnused,
+} from "../utils/upload.js";
+
+const tooManyPhotos = `A property can have at most ${MAX_GALLERY} extra photos.`;
+const tooManyFeatured = `At most ${MAX_FEATURED} properties can be featured. Take one off the featured list first.`;
+
+// Whether featuring one more property (other than exceptId) would pass the limit.
+const featuredLimitReached = async (exceptId) =>
+  (await propertyModel.countDocuments({ featured: true, ...(exceptId && { _id: { $ne: exceptId } }) })) >=
+  MAX_FEATURED;
+
+// The fields that feature a property or take it off the list. A property
+// that stays featured keeps its featuredAt, and so its place in the order.
+const featuredFields = (featured, current) => {
+  if (!featured) return { featured: false, featuredAt: null };
+  return { featured: true, featuredAt: current?.featured && current.featuredAt ? current.featuredAt : new Date() };
+};
 
 const adminRoute = express.Router();
 const adminOnly = [authenticate, requireRole("admin")];
@@ -35,7 +64,13 @@ const presentProperty = async (property, viewerUser) => {
   return withStatus(property, deals, ratings, viewer);
 };
 
-// Validates the property form. Returns { fields } or { error }.
+// A form field as text; numbers (from a JSON body) are accepted too.
+const fieldText = (value) => (typeof value === "number" ? String(value) : str(value));
+
+const NO_PLACE = { state: "", city: "", pincode: "" };
+
+// Validates the property form. Returns { fields, featured, place, pin } or
+// { error }.
 const readPropertyFields = (body = {}) => {
   const title = str(body.title);
   const description = str(body.description);
@@ -70,61 +105,138 @@ const readPropertyFields = (body = {}) => {
     return { error: "Listing type must be sale or rent." };
   }
 
+  // Sent once per ticked amenity. Not sending any clears them.
+  const chosen = new Set(strList(body.amenities));
+  const unknown = [...chosen].find((name) => !AMENITIES.includes(name));
+  if (unknown) return { error: `Unknown amenity "${unknown}". Use: ${AMENITIES.join(", ")}.` };
+  const amenities = AMENITIES.filter((name) => chosen.has(name));
+
+  // "true" or "false". Left out, a property keeps its setting; new ones are
+  // not featured.
+  const featuredText = str(body.featured);
+  if (featuredText && featuredText !== "true" && featuredText !== "false") {
+    return { error: 'Featured must be "true" or "false".' };
+  }
+
+  // Where it is: state, city (district) and pincode, checked against India
+  // Post's directory. When none of them is sent, `place` is undefined: a new
+  // property's place is then guessed from its location, an update keeps it.
+  let place;
+  if (["state", "city", "pincode"].some((name) => body[name] !== undefined)) {
+    const resolved = resolvePlace({ state: str(body.state), city: str(body.city), pincode: str(body.pincode) });
+    if (resolved.error) return { error: resolved.error };
+    place = resolved.place;
+  }
+
+  // The exact spot on the map: lat and lng together. Both empty removes the
+  // pin; neither sent keeps it.
+  let pin;
+  if (body.lat !== undefined || body.lng !== undefined) {
+    const latText = fieldText(body.lat);
+    const lngText = fieldText(body.lng);
+    if (!latText && !lngText) {
+      pin = { lat: null, lng: null };
+    } else {
+      const lat = num(latText);
+      const lng = num(lngText);
+      if (lat === undefined || lng === undefined || !insideIndia(lat, lng)) {
+        return { error: "The map pin must be a point in India (send lat and lng)." };
+      }
+      pin = { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
+    }
+  }
+
   return {
-    fields: { title, price, bedrooms, bathrooms, area: area ?? null, propertyType, listingType, description, location },
+    fields: { title, price, bedrooms, bathrooms, area: area ?? null, propertyType, listingType, description, location, amenities },
+    featured: featuredText ? featuredText === "true" : undefined,
+    place,
+    pin,
   };
 };
 
-const SORTS = {
-  newest: { _id: -1 },
-  price_asc: { price: 1, _id: -1 },
-  price_desc: { price: -1, _id: -1 },
-};
+// Amenities from a query string: "parking,lift", or the parameter repeated.
+// Unknown names are ignored.
+const amenityQuery = (value) =>
+  strList(value)
+    .flatMap((part) => part.split(","))
+    .map((name) => name.trim())
+    .filter((name) => AMENITIES.includes(name));
+
 const DEFAULT_PAGE_SIZE = 12;
 const MAX_PAGE_SIZE = 50;
 
 // Public: search and list properties. All query parameters are optional:
-//   q            text matched against title, location and description
-//   location     text matched against location
+//   q            text matched against title, area, city, state, pincode
+//                and description
+//   location     text matched against area, city, state and pincode
 //   listingType  sale | rent
 //   propertyType house | flat | shop | land
 //   minPrice, maxPrice, bedrooms (minimum)
+//   minPriceInr, maxPriceInr   the price range in rupees instead
+//   amenities    comma-separated; only properties with all of them
 //   available    "true" hides sold and rented properties
-//   sort         newest | price_asc | price_desc
+//   featured     "true" shows only featured properties
+//   state, city, pincode  an exact place; city also takes common names
+//                ("Noida"). An unknown state or city matches nothing.
+//   sort         newest | price_asc | price_desc | featured (featured first)
 //   page, limit  pagination (limit at most 50)
 // Responds with { items, total, page, pages, limit }. Logged-in viewers also
 // get their flags on each item (see viewerContext).
-adminRoute.get("/property-list", optionalAuth, async (req, res) => {
-  const query = req.query ?? {};
-  const filter = {};
-
-  const text = str(query.q);
-  if (text) {
-    const pattern = new RegExp(escapeRegex(text), "i");
-    filter.$or = [{ title: pattern }, { location: pattern }, { description: pattern }];
+// State, city and pincode from a search query, as stored: display names.
+const placeQuery = (query) => {
+  const stateText = str(query.state);
+  const cityText = str(query.city);
+  const state = stateText ? findState(stateText)?.name ?? stateText : "";
+  let city = "";
+  if (cityText) {
+    const matches = findCities(cityText, state || undefined);
+    city = matches.length === 1 ? matches[0].name : cityText;
   }
-  const location = str(query.location);
-  if (location) filter.location = new RegExp(escapeRegex(location), "i");
+  return { state, city, pincode: str(query.pincode) };
+};
 
-  const listingType = str(query.listingType);
-  if (LISTING_TYPES.includes(listingType)) filter.listingType = listingType;
-  const propertyType = str(query.propertyType);
-  if (PROPERTY_TYPES.includes(propertyType)) filter.propertyType = propertyType;
+// The price range of a search query: minPrice and maxPrice in dollars, or
+// minPriceInr and maxPriceInr in rupees, at the rate the site shows. Given
+// both, the narrower bound applies.
+const priceRange = (query) => {
+  const rupees = (name) => {
+    const amount = num(query[name]);
+    return amount === undefined ? undefined : rupeesToDollars(amount);
+  };
+  const bound = (values, pick) => {
+    const known = values.filter((value) => value !== undefined);
+    return known.length ? pick(...known) : undefined;
+  };
+  return {
+    minPrice: bound([num(query.minPrice), rupees("minPriceInr")], Math.max),
+    maxPrice: bound([num(query.maxPrice), rupees("maxPriceInr")], Math.min),
+  };
+};
 
-  const minPrice = num(query.minPrice);
-  const maxPrice = num(query.maxPrice);
-  if (minPrice !== undefined || maxPrice !== undefined) {
-    filter.price = {};
-    if (minPrice !== undefined) filter.price.$gte = minPrice;
-    if (maxPrice !== undefined) filter.price.$lte = maxPrice;
-  }
-  const bedrooms = num(query.bedrooms);
-  if (bedrooms !== undefined) filter.bedrooms = { $gte: bedrooms };
+// The filter for a search query, shared by the list and the map.
+const searchFilter = async (query) => {
+  const filter = propertyFilter({
+    text: str(query.q),
+    location: str(query.location),
+    ...placeQuery(query),
+    listingType: str(query.listingType),
+    propertyType: str(query.propertyType),
+    ...priceRange(query),
+    minBedrooms: num(query.bedrooms),
+    amenities: amenityQuery(query.amenities),
+    featured: str(query.featured) === "true",
+  });
 
   const deals = await dealsByProperty();
   if (str(query.available) === "true") {
     filter._id = { $nin: [...deals.keys()].filter(isObjectId) };
   }
+  return { filter, deals };
+};
+
+adminRoute.get("/property-list", optionalAuth, async (req, res) => {
+  const query = req.query ?? {};
+  const { filter, deals } = await searchFilter(query);
 
   const limit = Math.min(Math.max(Math.trunc(num(query.limit) ?? DEFAULT_PAGE_SIZE), 1), MAX_PAGE_SIZE);
   const total = await propertyModel.countDocuments(filter);
@@ -148,6 +260,76 @@ adminRoute.get("/property-list", optionalAuth, async (req, res) => {
   });
 });
 
+const MAX_BATCH = 12;
+
+// Anyone: the properties matching a search (the same parameters as
+// /property-list) with a point on the map each: the admin's pin, else the
+// middle of the pincode, city or state (approximate). At most
+// MAX_MAP_ITEMS, in the list's order. `unplaced` counts matches that have
+// no known place.
+const MAX_MAP_ITEMS = 500;
+adminRoute.get("/property-map", async (req, res) => {
+  const query = req.query ?? {};
+  const { filter, deals } = await searchFilter(query);
+  const total = await propertyModel.countDocuments(filter);
+  const properties = await propertyModel
+    .find(filter)
+    .sort(SORTS[str(query.sort)] ?? SORTS.newest)
+    .limit(MAX_MAP_ITEMS);
+  const items = [];
+  let unplaced = 0;
+  for (const property of properties) {
+    const mapPoint = mapPointOf(property);
+    if (!mapPoint) {
+      unplaced += 1;
+      continue;
+    }
+    const deal = deals.get(String(property._id));
+    items.push({
+      _id: property._id,
+      title: property.title,
+      price: property.price,
+      listingType: property.listingType,
+      propertyType: property.propertyType,
+      bedrooms: property.bedrooms,
+      location: property.location,
+      city: property.city,
+      state: property.state,
+      pincode: property.pincode,
+      pic: property.pic,
+      featured: Boolean(property.featured),
+      status: deal === "rent" ? "rented" : deal ? "sold" : "available",
+      mapPoint,
+    });
+  }
+  return send(res, 200, "Data fetched successfully.", { items, total, unplaced, limited: total > MAX_MAP_ITEMS });
+});
+
+// Public: several properties by id, ?ids=a,b,c (at most 12), in the order
+// asked for and in the same shape as /property-list items. Ids of deleted
+// properties are left out. Used by Compare and Recently Viewed.
+adminRoute.get("/property-batch", optionalAuth, async (req, res) => {
+  const ids = [
+    ...new Set(
+      strList(req.query?.ids)
+        .flatMap((part) => part.split(","))
+        .map((id) => id.trim())
+    ),
+  ];
+  if (ids.length > MAX_BATCH) return send(res, 400, `Ask for at most ${MAX_BATCH} properties at once.`);
+  if (!ids.every(isObjectId)) return send(res, 400, "Invalid property id.");
+
+  const properties = await propertyModel.find({ _id: { $in: ids } });
+  const byId = new Map(properties.map((p) => [String(p._id), p]));
+  const found = ids.filter((id) => byId.has(id));
+  const [deals, ratings, viewer] = await Promise.all([
+    dealsByProperty(found),
+    ratingSummaries(found),
+    viewerContext(req.user, found),
+  ]);
+  return send(res, 200, "Data fetched successfully.", found.map((id) => withStatus(byId.get(id), deals, ratings, viewer)));
+});
+
 // Public: one property, for the detail page and the admin edit form.
 adminRoute.get("/property/:id", optionalAuth, async (req, res) => {
   const { id } = req.params;
@@ -156,57 +338,119 @@ adminRoute.get("/property/:id", optionalAuth, async (req, res) => {
   return send(res, 200, "Data fetched successfully.", await presentProperty(property, req.user));
 });
 
+// Multipart form: the property fields, `pic` (the cover photo, required) and
+// optionally `gallery`, one or more extra photos.
 adminRoute.post("/add-property", adminOnly, async (req, res) => {
-  const { fields, error } = readPropertyFields(req.body);
+  const { fields, featured, place, pin, error } = readPropertyFields(req.body);
   if (error) return send(res, 400, error);
+  if (featured && (await featuredLimitReached())) return send(res, 409, tooManyFeatured);
 
   const image = getImage(req, "pic");
   if (image.error) return send(res, image.status, image.error);
   if (!image.file) return send(res, 400, "Property image is required.");
 
+  const extra = getImages(req, "gallery");
+  if (extra.error) return send(res, extra.status, extra.error);
+  if (extra.files.length > MAX_GALLERY) return send(res, 400, tooManyPhotos);
+
   if (await propertyModel.exists({ title: fields.title })) {
     return send(res, 409, "Property already exists.");
   }
 
-  const pic = await saveImage(image.file);
+  const [pic, ...gallery] = await saveImages([image.file, ...extra.files]);
   try {
-    const property = await propertyModel.create({ ...fields, pic });
+    const property = await propertyModel.create({
+      ...fields,
+      ...(place ?? guessPlace(fields.location) ?? NO_PLACE),
+      ...pin,
+      ...featuredFields(featured),
+      pic,
+      gallery,
+    });
     return send(res, 200, "Property added successfully.", await presentProperty(property, req.user));
   } catch (err) {
-    await removeImage(pic);
+    await Promise.all([pic, ...gallery].map(removeImage));
     throw err;
   }
 });
 
-// The image is optional here: without one, the current image is kept.
+// Multipart form with `_id` and the property fields. Photos are optional:
+//   pic            a new cover photo; without one the current one is kept
+//   gallery        extra photos to add to the gallery
+//   removeGallery  names of gallery photos to remove (send once per photo)
 adminRoute.put("/update-property", adminOnly, async (req, res) => {
   const id = str(req.body?._id);
   if (!isObjectId(id)) return send(res, 400, "Invalid property id.");
 
-  const { fields, error } = readPropertyFields(req.body);
+  const { fields, featured, place, pin, error } = readPropertyFields(req.body);
   if (error) return send(res, 400, error);
 
   const image = getImage(req, "pic");
   if (image.error) return send(res, image.status, image.error);
+  const extra = getImages(req, "gallery");
+  if (extra.error) return send(res, extra.status, extra.error);
 
   const property = await propertyModel.findById(id);
   if (!property) return send(res, 404, "Property not found.");
   if (await propertyModel.exists({ title: fields.title, _id: { $ne: id } })) {
     return send(res, 409, "Another property already has this title.");
   }
+  if (featured && !property.featured && (await featuredLimitReached(id))) {
+    return send(res, 409, tooManyFeatured);
+  }
+
+  // Names that are not in this property's gallery are ignored.
+  const toRemove = new Set(strList(req.body?.removeGallery));
+  const oldGallery = [...property.gallery];
+  const removed = oldGallery.filter((name) => toRemove.has(name));
+  const kept = oldGallery.filter((name) => !toRemove.has(name));
+  if (kept.length + extra.files.length > MAX_GALLERY) return send(res, 400, tooManyPhotos);
 
   const oldPic = property.pic;
-  const newPic = image.file ? await saveImage(image.file) : null;
-  property.set(newPic ? { ...fields, pic: newPic } : fields);
+  const [newPic, ...added] = image.file
+    ? await saveImages([image.file, ...extra.files])
+    : [null, ...(await saveImages(extra.files))];
+  property.set({
+    ...fields,
+    ...place,
+    ...pin,
+    ...(featured !== undefined && featuredFields(featured, property)),
+    pic: newPic ?? oldPic,
+    gallery: [...kept, ...added],
+  });
   try {
     await property.save();
   } catch (err) {
-    await removeImage(newPic);
+    await Promise.all([newPic, ...added].map(removeImage));
     throw err;
   }
   if (newPic) await removeImageIfUnused(oldPic);
+  for (const name of removed) await removeImageIfUnused(name);
 
   return send(res, 200, "Property updated successfully.", await presentProperty(property, req.user));
+});
+
+// Admin: { _id, featured: true | false } puts a property on the home page's
+// Featured Properties (at most MAX_FEATURED at once) or takes it off.
+adminRoute.post("/admin-feature-property", adminOnly, async (req, res) => {
+  const id = str(req.body?._id);
+  if (!isObjectId(id)) return send(res, 400, "Invalid property id.");
+  const featured = req.body?.featured;
+  if (typeof featured !== "boolean") return send(res, 400, "featured must be true or false.");
+
+  const property = await propertyModel.findById(id);
+  if (!property) return send(res, 404, "Property not found.");
+  if (featured && !property.featured && (await featuredLimitReached(id))) {
+    return send(res, 409, tooManyFeatured);
+  }
+  property.set(featuredFields(featured, property));
+  await property.save();
+  return send(
+    res,
+    200,
+    featured ? "Property featured on the home page." : "Property taken off the featured list.",
+    await presentProperty(property, req.user)
+  );
 });
 
 adminRoute.get("/admin-dashboard", adminOnly, async (req, res) => {
@@ -228,6 +472,7 @@ adminRoute.get("/admin-dashboard", adminOnly, async (req, res) => {
     unreadEnquiries,
     totalReviews,
     pendingRequests,
+    pendingVisits,
     latestDeals,
     latestEnquiries,
   ] = await Promise.all([
@@ -238,6 +483,7 @@ adminRoute.get("/admin-dashboard", adminOnly, async (req, res) => {
     contactModel.countDocuments({ isRead: false }),
     reviewModel.countDocuments(),
     requestModel.countDocuments({ status: "pending" }),
+    visitModel.countDocuments({ status: "pending", active: true }),
     // Newest first by _id, which also orders older records whose createdAt
     // values are all identical.
     buyerModel.find().sort({ _id: -1 }).limit(5),
@@ -261,6 +507,7 @@ adminRoute.get("/admin-dashboard", adminOnly, async (req, res) => {
       unreadEnquiries,
       totalReviews,
       pendingRequests,
+      pendingVisits,
     },
     recentSales: latestDeals.map((deal) => {
       const property = properties.get(deal.propertyId);
@@ -307,6 +554,8 @@ adminRoute.get("/admin-sold-list", adminOnly, async (req, res) => {
       bathrooms: property?.bathrooms,
       area: property?.area,
       location: property?.location,
+      city: property?.city,
+      state: property?.state,
       description: property?.description,
       pic: property?.pic,
       name: buyer?.name ?? "Unknown buyer",
@@ -318,8 +567,8 @@ adminRoute.get("/admin-sold-list", adminOnly, async (req, res) => {
   return send(res, 200, "Data fetched successfully.", data);
 });
 
-// Deleting a property also deletes its deal record, requests, reviews and
-// wishlist entries and, if nothing else uses it, its image file.
+// Deleting a property also deletes its deal record, requests, visits, reviews
+// and wishlist entries and, if nothing else uses them, its photos.
 adminRoute.post("/delete-property", adminOnly, async (req, res) => {
   const id = str(req.body?._id);
   if (!isObjectId(id)) return send(res, 400, "Invalid property id.");
@@ -332,8 +581,9 @@ adminRoute.post("/delete-property", adminOnly, async (req, res) => {
     reviewModel.deleteMany({ propertyId: id }),
     requestModel.deleteMany({ propertyId: id }),
     wishlistModel.deleteMany({ propertyId: id }),
+    visitModel.deleteMany({ propertyId: id }),
   ]);
-  await removeImageIfUnused(property.pic);
+  for (const name of [property.pic, ...property.gallery]) await removeImageIfUnused(name);
   return send(res, 200, "Property deleted successfully.");
 });
 

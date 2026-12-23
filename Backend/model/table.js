@@ -1,8 +1,22 @@
 import mongoose from "mongoose";
 import { isObjectId } from "../utils/validate.js";
+import { placePoint } from "../utils/locations.js";
 
 export const PROPERTY_TYPES = ["house", "flat", "shop", "land"];
 export const LISTING_TYPES = ["sale", "rent"];
+// Facilities a property can have. Stored in this order.
+export const AMENITIES = [
+  "parking",
+  "lift",
+  "power-backup",
+  "security",
+  "gym",
+  "pool",
+  "garden",
+  "furnished",
+  "air-conditioning",
+  "pet-friendly",
+];
 
 const userSchema = new mongoose.Schema(
   {
@@ -17,13 +31,24 @@ const userSchema = new mongoose.Schema(
     userType: { type: String, default: "user" },
     // Blocked users cannot log in, and their existing sessions stop working.
     isBlocked: { type: Boolean, default: false },
+    // Password reset by email: the SHA-256 of the emailed token (never the
+    // token itself), when it stops working, and when the last email went.
+    resetTokenHash: { type: String, select: false },
+    resetTokenExpires: { type: Date, select: false },
+    resetRequestedAt: { type: Date, select: false },
+    // When the password was last reset. Logins from before then stop
+    // working (whole seconds, like the tokens' issue times).
+    passwordChangedAt: { type: Date, select: false },
   },
   {
     timestamps: true,
-    // Never send a password in an API response, even if it was selected.
+    // Never send a password or reset details in an API response, even if
+    // they were selected.
     toJSON: {
       transform: (_doc, ret) => {
-        delete ret.password;
+        for (const secret of ["password", "resetTokenHash", "resetTokenExpires", "resetRequestedAt", "passwordChangedAt"]) {
+          delete ret[secret];
+        }
         return ret;
       },
     },
@@ -44,13 +69,38 @@ const propertySchema = new mongoose.Schema(
     propertyType: { type: String, enum: PROPERTY_TYPES, default: "house" },
     listingType: { type: String, enum: LISTING_TYPES, default: "sale" },
     description: { type: String },
+    // Where it is: the area, street or landmark ("Baner, near the IT park"),
+    // and the state, city (district) and pincode from India Post's directory
+    // (utils/locations.js), stored with their display names.
     location: { type: String },
+    state: { type: String, default: "" },
+    city: { type: String, default: "" },
+    pincode: { type: String, default: "" },
+    // The exact spot, when the admin pinned it on the map.
+    lat: { type: Number, default: null },
+    lng: { type: Number, default: null },
+    amenities: { type: [String], enum: AMENITIES, default: [] },
+    // The cover photo, shown on cards and first on the detail page.
     pic: { type: String },
+    // More photos for the detail page's gallery, stored like `pic`.
+    gallery: { type: [String], default: [] },
+    // Picked by the admin for the home page's Featured Properties.
+    // featuredAt orders them, most recently featured first.
+    featured: { type: Boolean, default: false },
+    featuredAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
+propertySchema.index({ state: 1, city: 1, pincode: 1 });
+
 export const propertyModel = mongoose.model("properties", propertySchema);
+
+// Most extra photos one property can have, besides its cover photo.
+export const MAX_GALLERY = 8;
+
+// Most properties featured at once: the home page shows eight.
+export const MAX_FEATURED = 8;
 
 // A completed deal: a property bought (dealType "sale") or rented ("rent").
 const buyerSchema = new mongoose.Schema(
@@ -130,6 +180,46 @@ wishlistSchema.index({ userId: 1, propertyId: 1 }, { unique: true });
 
 export const wishlistModel = mongoose.model("wishlists", wishlistSchema);
 
+export const VISIT_STATUSES = ["pending", "confirmed", "declined", "cancelled"];
+// Times a visit can start, in the property's local time.
+export const VISIT_SLOTS = ["10:00", "11:00", "12:00", "14:00", "15:00", "16:00", "17:00"];
+
+// A user's request to see a property in person. The admin confirms or
+// declines it; the user can cancel it.
+const visitSchema = new mongoose.Schema(
+  {
+    userId: { type: String },
+    propertyId: { type: String },
+    // Day of the visit as "YYYY-MM-DD" and start time as "HH:MM". Kept as
+    // text so the day never shifts with time zones.
+    date: { type: String },
+    slot: { type: String },
+    // Optional message from the user, for example who is coming.
+    message: { type: String },
+    status: { type: String, enum: VISIT_STATUSES, default: "pending" },
+    // Optional note from the admin, shown to the user.
+    note: { type: String },
+    decidedAt: { type: Date },
+    // True while the visit is pending or confirmed and its day has not
+    // passed. The unique indexes below only look at active visits.
+    active: { type: Boolean, default: true },
+  },
+  { timestamps: true }
+);
+// One active visit per user per property...
+visitSchema.index(
+  { userId: 1, propertyId: 1 },
+  { unique: true, partialFilterExpression: { active: true } }
+);
+// ...and one active visit per property per time slot, so two people are
+// never booked for the same property at the same time.
+visitSchema.index(
+  { propertyId: 1, date: 1, slot: 1 },
+  { unique: true, partialFilterExpression: { active: true } }
+);
+
+export const visitModel = mongoose.model("visits", visitSchema);
+
 // Loads documents by id and returns them as a Map keyed by the id string.
 // Invalid ids (older records can hold undefined) are skipped.
 export const findByIds = async (model, ids) => {
@@ -185,11 +275,22 @@ export const viewerContext = async (user, propertyIds) => {
 
 // A property as the API returns it: the stored fields plus whether it is
 // still available, its rating summary and the viewer flags above.
+// Where to show a property on the map: its pin when the admin set one, else
+// the middle of its pincode, city or state ({ approximate: true }). Null
+// when it has no known place.
+export const mapPointOf = (property) => {
+  if (Number.isFinite(property.lat) && Number.isFinite(property.lng)) {
+    return { lat: property.lat, lng: property.lng, approximate: false, level: "pin" };
+  }
+  return placePoint({ state: property.state, city: property.city, pincode: property.pincode });
+};
+
 export const withStatus = (property, deals, ratings, viewer = {}) => {
   const id = String(property._id);
   const deal = deals.get(id);
   return {
     ...property.toJSON(),
+    mapPoint: mapPointOf(property),
     status: deal === "rent" ? "rented" : deal ? "sold" : "available",
     isSold: Boolean(deal),
     rating: ratings.get(id) ?? { average: 0, count: 0 },

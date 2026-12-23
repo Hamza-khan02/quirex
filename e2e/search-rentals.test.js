@@ -116,6 +116,8 @@ test("featured list, filters, pagination, property form, renting and reviews", a
   await page.fill("#pf-price", "1200");
   await page.fill("#pf-bedrooms", "3");
   await page.fill("#pf-area", "1100");
+  await page.selectOption("#pf-state", "Madhya Pradesh");
+  await page.selectOption("#pf-city", "Bhopal");
   await page.fill("#pf-location", "Bhopal");
   await page.fill("#pf-description", "Bright flat with a view of the lake.");
   await page.setInputFiles("#pf-pic", IMAGE_PATH);

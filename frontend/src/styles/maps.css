@@ -1,0 +1,345 @@
+/* Maps: the search results map, a property's location and the admin's pin
+   picker (components/map/). Leaflet's own styles load with the maps. */
+
+.dh-map {
+  position: relative;
+  /* Keeps Leaflet's layers and controls below the navbar and dialogs. */
+  z-index: 0;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--dh-line);
+  border-radius: var(--dh-radius);
+  background: #eef1f6;
+  font: inherit;
+}
+
+.dh-map-lg {
+  height: min(68vh, 620px);
+  min-height: 380px;
+}
+
+.dh-map-md {
+  height: 320px;
+}
+
+.dh-map-loading {
+  display: grid;
+  place-items: center;
+  color: var(--dh-muted);
+  font-size: 0.9rem;
+}
+
+.dh-map .leaflet-control-attribution {
+  font-size: 0.7rem;
+}
+
+/* Price tags on the results map. The marker sits on the point; the tag is
+   drawn above it with a small pointer. */
+.dh-map-marker {
+  background: none;
+  border: 0;
+}
+
+.dh-map-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, calc(-100% - 7px));
+  padding: 4px 10px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: var(--dh-ink);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(43, 42, 94, 0.28);
+  cursor: pointer;
+}
+
+.dh-map-tag::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--dh-ink);
+}
+
+/* Only the middle of a pincode, city or state: not the exact spot. */
+.dh-map-tag.is-approximate {
+  border: 2px dashed var(--dh-ink);
+  background: #fff;
+  color: var(--dh-ink);
+}
+
+.dh-map-tag.is-approximate::after {
+  bottom: -9px;
+}
+
+.dh-map-tag.is-taken {
+  background: #6e6c8f;
+}
+
+.dh-map-tag.is-taken.is-approximate {
+  border-color: #6e6c8f;
+  background: #fff;
+  color: #4c4a6b;
+}
+
+.leaflet-marker-icon:focus-visible .dh-map-tag,
+.dh-map-marker:hover .dh-map-tag {
+  outline: 3px solid var(--dh-blue-deep);
+  outline-offset: 2px;
+}
+
+/* The teardrop pin for an exact spot. */
+.dh-map-pin {
+  background: none;
+  border: 0;
+}
+
+.dh-map-pin-head {
+  position: absolute;
+  left: 3px;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  background: var(--dh-blue-deep);
+  box-shadow: 0 4px 10px rgba(43, 42, 94, 0.35);
+  transform: rotate(-45deg);
+}
+
+.dh-map-pin-head::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(-50%, -50%);
+}
+
+/* Popups on the results map. */
+.dh-map .leaflet-popup-content-wrapper {
+  border-radius: 14px;
+}
+
+.dh-map .leaflet-popup-content {
+  margin: 10px;
+}
+
+.dh-map-popup-list {
+  display: grid;
+  gap: 8px;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.dh-map-popup-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 4px;
+  border-radius: 10px;
+  color: var(--dh-text);
+  text-decoration: none;
+}
+
+.dh-map-popup-item:hover,
+.dh-map-popup-item:focus-visible {
+  background: var(--dh-lavender, #e9e8f8);
+  color: var(--dh-ink);
+}
+
+.dh-map-popup-item img {
+  flex: none;
+  width: 64px;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.dh-map-popup-text {
+  display: grid;
+  min-width: 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.dh-map-popup-text strong {
+  overflow: hidden;
+  color: var(--dh-ink);
+  font-size: 0.88rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dh-map-popup-price {
+  color: var(--dh-blue-deep);
+  font-weight: 700;
+}
+
+.dh-map-popup-inr,
+.dh-map-popup-place {
+  color: var(--dh-muted);
+}
+
+.dh-map-popup-status {
+  justify-self: start;
+  margin-top: 2px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--dh-ink);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.dh-map-popup-note {
+  margin: 8px 4px 0;
+  color: var(--dh-text);
+  font-size: 0.75rem;
+}
+
+/* List / Map switch above the search results. */
+.dh-results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dh-results-bar .dh-results-count {
+  margin: 0;
+}
+
+.dh-view-toggle {
+  display: inline-flex;
+  padding: 4px;
+  border: 1px solid var(--dh-line);
+  border-radius: 999px;
+  background: #fff;
+}
+
+.dh-view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--dh-text);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.dh-view-toggle button[aria-pressed="true"] {
+  background: var(--dh-ink);
+  color: #fff;
+}
+
+.dh-view-toggle button:focus-visible {
+  outline: 3px solid var(--dh-blue-deep);
+  outline-offset: 2px;
+}
+
+.dh-map-notes {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  color: var(--dh-text);
+  font-size: 0.85rem;
+}
+
+.dh-map-notes p {
+  margin: 0;
+}
+
+.dh-map-key {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 8px;
+  border: 2px dashed var(--dh-ink);
+  border-radius: 999px;
+  color: var(--dh-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+/* A property's location section. */
+.dh-detail-address {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  color: var(--dh-text);
+}
+
+.dh-detail-address svg {
+  flex: none;
+  margin-top: 4px;
+}
+
+.dh-map-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* The admin's pin picker. */
+.dh-pin-field .dh-map {
+  margin: 6px 0 10px;
+}
+
+.dh-map-picker {
+  cursor: crosshair;
+}
+
+.dh-pin-warning {
+  margin: 6px 0 0;
+  color: #8a4b00;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 575.98px) {
+  .dh-map-lg {
+    height: 62vh;
+    min-height: 340px;
+  }
+
+  .dh-map-md {
+    height: 260px;
+  }
+}
+
+/* Several properties close together: selecting the tag zooms in. */
+.dh-map-tag.is-cluster {
+  padding-inline: 12px;
+  background: var(--dh-blue-deep);
+}
+
+.dh-map-tag.is-cluster::after {
+  border-top-color: var(--dh-blue-deep);
+}
+
+.dh-map-tag.is-cluster.is-approximate {
+  border-color: var(--dh-blue-deep);
+  background: #fff;
+  color: var(--dh-blue-deep);
+}

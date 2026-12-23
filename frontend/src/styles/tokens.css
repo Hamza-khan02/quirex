@@ -17,6 +17,14 @@
   --dh-blue-deep: #3D68A8;
   --dh-danger: #B8405C;
 
+  /* Chart series, in this order. Checked for colour-blind separation and
+     contrast on white: an entity keeps its slot on every chart. Text inside
+     a fill is white on slot 1 and near-black on slots 2 and 3. */
+  --dh-series-1: #3D68A8;
+  --dh-series-2: #E0703F;
+  --dh-series-3: #0E9F86;
+  --dh-chart-surface: #FFFFFF;
+
   /* Surfaces */
   --dh-bg: #F5F4FC;
   --dh-surface: rgba(255, 255, 255, 0.72);

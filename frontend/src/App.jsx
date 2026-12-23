@@ -10,11 +10,17 @@ import Services from './components/landingComponents/Services';
 import Property from './components/landingComponents/Property';
 import UserRegister from './components/landingComponents/UserRegister';
 import Footer from './components/landingComponents/Footer'
+import Compare from './components/landingComponents/Compare';
+import CompareBar from './components/common/CompareBar';
+import AiAssistant from './components/common/AiAssistant';
 import Login from './components/landingComponents/Login';
+import ForgotPassword from './components/landingComponents/ForgotPassword';
+import ResetPassword from './components/landingComponents/ResetPassword';
 import AdminDashboard from './components/AdminComponents/AdminDashboard';
 import AddProperty from './components/AdminComponents/AddProperty';
 import EditProperty from './components/AdminComponents/EditProperty';
 import AdminRequests from './components/AdminComponents/AdminRequests';
+import AdminVisits from './components/AdminComponents/AdminVisits';
 import AdminPropertyList from './components/AdminComponents/AdminPropertyList';
 import AdminSoldProperty from './components/AdminComponents/AdminSoldProperty';
 import UserList from './components/AdminComponents/UserList';
@@ -24,6 +30,7 @@ import UserBoughtList from './components/userComponents/UserBoughtList';
 import UserProfile from './components/userComponents/UserProfile';
 import UserWishlist from './components/userComponents/UserWishlist';
 import UserRequests from './components/userComponents/UserRequests';
+import UserVisits from './components/userComponents/UserVisits';
 import ProtectedRoute from './components/ProtectedRoute';
 import Aos from 'aos';
 import { useEffect } from 'react';
@@ -52,15 +59,19 @@ useEffect(()=>{
           <Route path='/services' element={<Services />} />
           <Route path='/property' element={<Property />} />
           <Route path='/property/:id' element={<PropertyDetail />} />
+          <Route path='/compare' element={<Compare />} />
           <Route path='/contact' element={<ContactUs />} />
           <Route path='/register' element={<UserRegister />} />
           <Route path='/login' element={<Login />} />
+          <Route path='/forgot-password' element={<ForgotPassword />} />
+          <Route path='/reset-password' element={<ResetPassword />} />
           {/* admin Section  */}
           <Route path='/admin-dashboard' element={adminOnly(<AdminDashboard />)} />
           <Route path='/admin-add' element={adminOnly(<AddProperty />)} />
           <Route path='/admin-edit/:id' element={adminOnly(<EditProperty />)} />
           <Route path='/admin-list' element={adminOnly(<AdminPropertyList />)} />
           <Route path='/admin-requests' element={adminOnly(<AdminRequests />)} />
+          <Route path='/admin-visits' element={adminOnly(<AdminVisits />)} />
           <Route path='/admin-sold' element={adminOnly(<AdminSoldProperty />)} />
           <Route path='/admin-user' element={adminOnly(<UserList />)} />
           <Route path='/admin-profile' element={adminOnly(<AdminProfile />)} />
@@ -69,10 +80,13 @@ useEffect(()=>{
           <Route path='/user-property' element={userOnly(<Property />)} />
           <Route path='/user-wishlist' element={userOnly(<UserWishlist />)} />
           <Route path='/user-requests' element={userOnly(<UserRequests />)} />
+          <Route path='/user-visits' element={userOnly(<UserVisits />)} />
           <Route path='/user-bought' element={userOnly(<UserBoughtList />)} />
           <Route path='/user-profile' element={userOnly(<UserProfile />)} />
         </Routes>
         <Footer />
+        <CompareBar />
+        <AiAssistant />
       </BrowserRouter>
     </>
   )

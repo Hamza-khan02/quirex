@@ -6,6 +6,7 @@ import PageHeader from '../common/PageHeader';
 import AccountTabs from '../common/AccountTabs';
 import { api } from '../../config/api';
 import { formatPrice, REQUEST_STATUS, requestTypeLabel } from '../../config/property';
+import RupeePrice from '../common/RupeePrice';
 
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : '–');
 
@@ -68,7 +69,7 @@ const UserRequests = () => {
                     <td>{index + 1}</td>
                     <td>{item.propertyExists ? <Link to={`/property/${item.propertyId}`}>{item.title}</Link> : item.title}</td>
                     <td>{requestTypeLabel(item.dealType)}</td>
-                    <td>{formatPrice(item.price, item.listingType)}</td>
+                    <td>{formatPrice(item.price, item.listingType)}<RupeePrice price={item.price} listingType={item.listingType} /></td>
                     <td>{formatDate(item.createdAt)}</td>
                     <td><span className={`badge ${REQUEST_STATUS[item.status]?.badge}`}>{REQUEST_STATUS[item.status]?.label}</span></td>
                     <td className="message-cell">{item.note || '–'}</td>

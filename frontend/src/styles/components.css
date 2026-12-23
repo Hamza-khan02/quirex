@@ -990,6 +990,37 @@ thead.table-dark th {
   letter-spacing: -0.01em;
 }
 
+/* A dollar price in rupees: under the dollar amount, or after it with
+   .dh-inr-inline. */
+.dh-inr {
+  display: block;
+  color: var(--dh-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.dh-inr-inline {
+  display: inline;
+  margin-left: 0.45em;
+}
+
+/* The rate used, under the rupee price on a property's page. */
+.dh-inr-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--dh-text);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* What a typed pincode turned out to be, under the location fields. */
+.dh-pincode-note {
+  margin-top: 8px;
+  color: var(--dh-text);
+  font-size: 0.85rem;
+}
+
 .dh-pcard-more {
   display: inline-flex;
   align-items: center;
@@ -1287,4 +1318,41 @@ thead.table-dark th {
   color: rgba(255, 255, 255, 0.6);
   font-size: 0.85rem;
   text-align: center;
+}
+
+/* CurrencySwitch: type prices in dollars or rupees (filters, property form). */
+.dh-currency-switch {
+  margin-bottom: 0.5rem;
+  flex-shrink: 0;
+}
+
+.dh-currency-switch .btn {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--dh-lavender);
+  background: #fff;
+  color: var(--dh-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.dh-currency-switch .btn-check:checked + .btn {
+  border-color: var(--dh-ink);
+  background: var(--dh-ink);
+  color: #fff;
+}
+
+.dh-currency-switch .btn-check:focus-visible + .btn {
+  outline: 2px solid var(--dh-blue-deep);
+  outline-offset: 2px;
+}
+
+.dh-currency-switch .btn-check:disabled + .btn {
+  opacity: 0.55;
+}
+
+/* Search filters: the price range, with its currency switch. */
+.dh-price-range .input-group-text {
+  min-width: 3.1rem;
+  justify-content: center;
+  font-size: 0.85rem;
 }

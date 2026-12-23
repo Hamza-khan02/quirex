@@ -4,6 +4,12 @@ import { startApp, checker, SHOTS } from "./helpers.js";
 test("home hero searches with filters or text and shows the newest listing", async (t) => {
   const check = checker(t);
   const { page, apiCall, image, consoleProblems, WEB } = await startApp(t, "hero");
+  // The hero's listing card floats up and down for ever (dh-float), so it
+  // never holds still for the two frames Playwright waits for before a click
+  // ("element is not stable"), least of all on a slow machine. The site stops
+  // that motion for people whose system asks for less motion (base.css); the
+  // test asks for the same.
+  await page.emulateMedia({ reducedMotion: "reduce" });
 
   const adminToken = (await apiCall("POST", "/api/login", { json: { email: "admin@test.com", password: "TestAdmin123" } })).data.token;
   const add = async (fields) => (await apiCall("POST", "/api/add-property", { token: adminToken, form: { description: "A lovely place.", pic: image(), ...fields } })).data;
@@ -48,7 +54,13 @@ test("home hero searches with filters or text and shows the newest listing", asy
   await check("text search opens the list with the query", (await page.inputValue("#filter-q")) === "Shimla");
 
   await page.goto(WEB);
-  await page.click("a[aria-label='View details of Sunset Villa']");
+  // The card is the floating element (.dh-hero-float > *).
+  await check(
+    "the hero card holds still when less motion is asked for",
+    (await card.evaluate((element) => getComputedStyle(element).animationIterationCount)) === "1"
+  );
+  // The hero card's own link (the newest listings further down have one too).
+  await card.getByRole("link", { name: "View details of Sunset Villa" }).click();
   await page.waitForURL(`${WEB}/property/${newest._id}`);
   await page.locator("h1", { hasText: "Sunset Villa" }).waitFor();
   await check("the newest listing's link opens its page", true);

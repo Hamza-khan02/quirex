@@ -2,11 +2,14 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { IoLocationOutline } from 'react-icons/io5';
 import { FaArrowRight } from 'react-icons/fa6';
+import { HiStar } from 'react-icons/hi2';
 import StarRating from './StarRating';
 import WishlistButton from './WishlistButton';
+import CompareButton from './CompareButton';
 import PropertyFacts from './PropertyFacts';
 import { getImageUrl } from '../../config/api';
-import { PROPERTY_TYPES, LISTING_TYPES, STATUS_LABELS, labelFor, formatPrice } from '../../config/property';
+import { PROPERTY_TYPES, LISTING_TYPES, STATUS_LABELS, labelFor, formatPrice, formatPlace } from '../../config/property';
+import RupeePrice from './RupeePrice';
 
 // One property in a grid. `children` is the action area at the bottom
 // (Buy/Rent button for visitors and users, Edit/Delete for admins).
@@ -21,6 +24,9 @@ const PropertyCard = ({ property, children, onWishlistChange }) => {
           <img src={getImageUrl(property.pic)} alt="" loading="lazy" />
         </Link>
         <div className="dh-pcard-badges">
+          {property.featured && (
+            <span className="dh-chip dh-chip-featured"><HiStar aria-hidden="true" />Featured</span>
+          )}
           <span className={`dh-chip ${isRent ? 'dh-chip-rent' : ''}`}>{labelFor(LISTING_TYPES, property.listingType)}</span>
           {property.status && property.status !== 'available' && (
             <span className="dh-chip dh-chip-dark">{STATUS_LABELS[property.status]}</span>
@@ -28,13 +34,14 @@ const PropertyCard = ({ property, children, onWishlistChange }) => {
         </div>
         <span className="dh-pcard-type">{labelFor(PROPERTY_TYPES, property.propertyType)}</span>
         <WishlistButton property={property} onChange={onWishlistChange} />
+        <CompareButton property={property} />
       </div>
 
       <div className="card-body">
         <h3 className="card-title">
           <Link to={detailPath}>{property.title}</Link>
         </h3>
-        <p className="dh-pcard-location"><IoLocationOutline aria-hidden="true" />{property.location}</p>
+        <p className="dh-pcard-location"><IoLocationOutline aria-hidden="true" />{formatPlace(property)}</p>
         {property.rating?.count > 0 && (
           <p className="small mb-2">
             <StarRating value={property.rating.average} /> <span className="featuredp">({property.rating.count})</span>
@@ -47,7 +54,10 @@ const PropertyCard = ({ property, children, onWishlistChange }) => {
         )}
         <PropertyFacts property={property} />
         <div className="dh-pcard-foot">
-          <p className="dh-price">{formatPrice(property.price, property.listingType)}</p>
+          <p className="dh-price">
+            {formatPrice(property.price, property.listingType)}
+            <RupeePrice price={property.price} listingType={property.listingType} />
+          </p>
           <Link to={detailPath} className="dh-pcard-more" aria-label={`View details of ${property.title}`}>
             Details <span aria-hidden="true"><FaArrowRight /></span>
           </Link>

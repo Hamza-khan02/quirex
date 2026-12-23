@@ -19,7 +19,7 @@ const schema = yup
 
 const Login = () => {
   const navigate = useNavigate()
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, handleSubmit, watch, formState: { errors } } = useForm({
     resolver: yupResolver(schema),
   });
   const handleLogin = async (data) => {
@@ -60,7 +60,11 @@ const Login = () => {
             {errors?.email && <p className='text-danger'>{errors?.email?.message}</p>}
           </div>
           <div className="mb-4">
-            <label className="form-label" htmlFor="login-password">Password</label>
+            <div className="dh-label-row">
+              <label className="form-label" htmlFor="login-password">Password</label>
+              {/* Takes the email along, so it needn't be typed again. */}
+              <Link to="/forgot-password" state={{ email: watch('email') }} className="dh-forgot-link">Forgot password?</Link>
+            </div>
             <div className="input-group">
               <span className="input-group-text"><FaKey /></span>
               <input id="login-password" type="password" {...register('password')} className="form-control" placeholder="Password" autoComplete="current-password" />

@@ -9,6 +9,7 @@ import {
 } from "../model/table.js";
 import { send } from "../utils/http.js";
 import { isObjectId } from "../utils/validate.js";
+import { exchangeRate } from "../utils/exchangeRate.js";
 
 const siteRoute = express.Router();
 
@@ -16,7 +17,7 @@ const siteRoute = express.Router();
 siteRoute.get("/site-stats", async (req, res) => {
   const [totalProperties, locations, typeRows, deals] = await Promise.all([
     propertyModel.countDocuments(),
-    propertyModel.distinct("location"),
+    propertyModel.find({}, "city location").lean(),
     propertyModel.aggregate([{ $group: { _id: "$propertyType", count: { $sum: 1 } } }]),
     dealsByProperty(),
   ]);
@@ -32,11 +33,19 @@ siteRoute.get("/site-stats", async (req, res) => {
     totalProperties,
     availableProperties: totalProperties - dealsCompleted,
     dealsCompleted,
-    // Case-insensitive, so "Pune" and "pune" count once.
-    locations: new Set(locations.filter(Boolean).map((l) => l.trim().toLowerCase())).size,
+    // Cities, or the location text of properties without one. Case-
+    // insensitive, so "Pune" and "pune" count once.
+    locations: new Set(locations.map((p) => (p.city || p.location || "").trim().toLowerCase()).filter(Boolean)).size,
     byType,
   });
 });
+
+// Public: rupees for $1, so pages can show prices (saved in dollars) in
+// rupees too. { base, quote, rate, date, live }: `live` is false while the
+// fixed USD_TO_INR is used, and `date` then null.
+siteRoute.get("/exchange-rate", (req, res) =>
+  send(res, 200, "Data fetched successfully.", { base: "USD", quote: "INR", ...exchangeRate() })
+);
 
 const FEATURED_LIMIT = 3;
 

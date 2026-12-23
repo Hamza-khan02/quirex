@@ -66,6 +66,19 @@ test("old-data conversion, search and filters, renting and reviews", async (t) =
   await check("filter property type", JSON.stringify(titles(r)) === JSON.stringify(["Farm Land"]));
   r = await list("?minPrice=1000&maxPrice=100000");
   await check("filter price range", JSON.stringify(titles(r)) === JSON.stringify(["Corner Shop", "Farm Land", "Old Cottage", "Old Plot"]), titles(r));
+  // The same range in rupees, at the test rate of $1 = ₹90.
+  r = await list("?minPriceInr=90000&maxPriceInr=9000000");
+  await check("filter price range in rupees", JSON.stringify(titles(r)) === JSON.stringify(["Corner Shop", "Farm Land", "Old Cottage", "Old Plot"]), titles(r));
+  r = await list("?maxPriceInr=108000");
+  await check("a price in rupees includes the price itself ($1,200 = ₹1,08,000)", JSON.stringify(titles(r)) === JSON.stringify(["City Flat", "Old Cottage"]), titles(r));
+  r = await list("?maxPriceInr=107999");
+  await check("...and one rupee less leaves it out", JSON.stringify(titles(r)) === JSON.stringify(["City Flat"]), titles(r));
+  r = await list("?minPrice=1000&maxPriceInr=4500000");
+  await check("dollars and rupees together: both bounds apply", JSON.stringify(titles(r)) === JSON.stringify(["Corner Shop", "Old Cottage", "Old Plot"]), titles(r));
+  r = await list("?minPriceInr=abc&maxPriceInr[$gt]=1");
+  await check("invalid rupee bounds are ignored", r.status === 200 && r.body.data.total === 6);
+  r = await call("GET", "/api/property-map?maxPriceInr=108000");
+  await check("the map takes rupees too", r.status === 200 && r.body.data.total === 2, JSON.stringify(r.body.data?.total));
   r = await list("?bedrooms=3");
   await check("filter minimum bedrooms", JSON.stringify(titles(r)) === JSON.stringify(["Big House", "Old Cottage"]), titles(r));
   r = await list("?q=DELHI");

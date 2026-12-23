@@ -1,0 +1,436 @@
+/* AI property assistant: the "Ask AI" button and its chat window. */
+
+.dh-ai-launcher {
+  position: fixed;
+  z-index: 1045;
+  right: 20px;
+  bottom: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px 12px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dh-ink);
+  box-shadow: var(--dh-shadow-lg), var(--dh-glow-blue);
+  color: #fff;
+  font-weight: 700;
+  transition: background 0.2s var(--dh-ease), transform 0.2s var(--dh-ease);
+}
+
+.dh-ai-launcher svg {
+  color: var(--dh-peach);
+  font-size: 1.25rem;
+}
+
+.dh-ai-launcher:hover {
+  background: var(--dh-ink-hover);
+  transform: translateY(-2px);
+}
+
+.dh-ai-launcher:focus-visible,
+.dh-ai-panel button:focus-visible,
+.dh-ai-panel a:focus-visible {
+  outline: 3px solid var(--dh-blue);
+  outline-offset: 2px;
+}
+
+/* Above the compare bar where the two would meet. */
+@media (max-width: 991.98px) {
+  body.has-compare-bar .dh-ai-launcher {
+    bottom: 84px;
+  }
+}
+
+.dh-ai-panel {
+  position: fixed;
+  z-index: 1050;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, calc(100vw - 40px));
+  height: min(640px, calc(100vh - 40px));
+  overflow: hidden;
+  border: 1px solid var(--dh-glass-border);
+  border-radius: var(--dh-radius-lg);
+  background: var(--dh-surface-strong);
+  -webkit-backdrop-filter: var(--dh-blur);
+  backdrop-filter: var(--dh-blur);
+  box-shadow: var(--dh-shadow-lg);
+}
+
+.dh-ai-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px 14px 16px;
+  background: var(--dh-gradient);
+}
+
+.dh-ai-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--dh-ink);
+  color: var(--dh-peach);
+  font-size: 1.15rem;
+}
+
+.dh-ai-avatar-lg {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 12px;
+  font-size: 1.6rem;
+}
+
+.dh-ai-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.dh-ai-title h2 {
+  margin: 0;
+  color: var(--dh-ink);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.dh-ai-title p {
+  margin: 0;
+  color: var(--dh-text);
+  font-size: 0.8rem;
+}
+
+.dh-ai-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--dh-ink);
+  font-size: 1.25rem;
+}
+
+.dh-ai-icon-btn:hover:not(:disabled) {
+  background: #fff;
+}
+
+.dh-ai-icon-btn:disabled {
+  opacity: 0.45;
+}
+
+.dh-ai-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dh-ai-welcome {
+  margin: auto 0;
+  text-align: center;
+}
+
+.dh-ai-welcome .dh-ai-avatar-lg {
+  margin-inline: auto;
+}
+
+.dh-ai-welcome h3 {
+  margin-bottom: 6px;
+  color: var(--dh-ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.dh-ai-welcome p {
+  margin-bottom: 16px;
+  color: var(--dh-muted);
+  font-size: 0.9rem;
+}
+
+.dh-ai-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dh-ai-chip {
+  padding: 8px 14px;
+  border: 1px solid var(--dh-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--dh-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: border-color 0.2s var(--dh-ease), box-shadow 0.2s var(--dh-ease);
+}
+
+.dh-ai-chip:hover {
+  border-color: var(--dh-blue);
+  box-shadow: var(--dh-shadow-sm);
+}
+
+.dh-ai-msg {
+  max-width: 88%;
+  padding: 10px 14px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dh-ai-msg-user {
+  align-self: flex-end;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--dh-ink);
+  color: #fff;
+  white-space: pre-wrap;
+}
+
+.dh-ai-msg-bot {
+  align-self: flex-start;
+  border: 1px solid var(--dh-line);
+  border-radius: 18px 18px 18px 6px;
+  background: #fff;
+  color: var(--dh-text);
+}
+
+.dh-ai-msg-bot p,
+.dh-ai-msg-bot ul,
+.dh-ai-msg-bot ol {
+  margin: 0 0 8px;
+}
+
+.dh-ai-msg-bot ul,
+.dh-ai-msg-bot ol {
+  padding-left: 1.15rem;
+}
+
+.dh-ai-msg-bot li + li {
+  margin-top: 4px;
+}
+
+.dh-ai-msg-bot > :last-child {
+  margin-bottom: 0;
+}
+
+.dh-ai-msg-bot strong {
+  color: var(--dh-ink);
+}
+
+.dh-ai-msg-bot a {
+  color: var(--dh-blue-deep);
+  font-weight: 600;
+}
+
+.dh-ai-status,
+.dh-ai-muted {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dh-muted);
+  font-size: 0.85rem;
+}
+
+.dh-ai-error {
+  color: var(--dh-danger);
+  font-size: 0.85rem;
+}
+
+.dh-ai-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.dh-ai-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dh-blue);
+  animation: dh-ai-dot 1.2s infinite ease-in-out;
+}
+
+.dh-ai-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.dh-ai-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dh-ai-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.dh-ai-cards {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.dh-ai-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--dh-line);
+  border-radius: 14px;
+  background: var(--dh-bg);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.2s var(--dh-ease), box-shadow 0.2s var(--dh-ease);
+}
+
+.dh-ai-msg-bot a.dh-ai-card {
+  font-weight: 400;
+}
+
+.dh-ai-card:hover {
+  border-color: var(--dh-blue);
+  box-shadow: var(--dh-shadow-sm);
+}
+
+.dh-ai-card img,
+.dh-ai-card-img {
+  flex-shrink: 0;
+  width: 64px;
+  height: 52px;
+  border-radius: 10px;
+  background: var(--dh-gradient-cool);
+  object-fit: cover;
+}
+
+.dh-ai-card-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.82rem;
+}
+
+.dh-ai-card-body b {
+  overflow: hidden;
+  color: var(--dh-ink);
+  font-size: 0.88rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dh-ai-card-price {
+  color: var(--dh-blue-deep);
+  font-weight: 700;
+}
+
+.dh-ai-card-place {
+  overflow: hidden;
+  color: var(--dh-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dh-ai-card-status {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--dh-lavender);
+  color: var(--dh-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.dh-ai-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0 12px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--dh-line);
+  border-radius: 22px;
+  background: #fff;
+}
+
+.dh-ai-form:focus-within {
+  border-color: var(--dh-blue);
+  box-shadow: 0 0 0 3px rgba(141, 185, 240, 0.35);
+}
+
+.dh-ai-form textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 120px;
+  padding: 7px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--dh-ink);
+  font-size: 0.92rem;
+  line-height: 1.4;
+  resize: none;
+}
+
+.dh-ai-send {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dh-ink);
+  color: #fff;
+  font-size: 1.1rem;
+}
+
+.dh-ai-send:disabled {
+  background: var(--dh-subtle);
+}
+
+.dh-ai-note {
+  margin: 6px 16px 10px;
+  color: var(--dh-subtle);
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+/* On phones the chat fills the screen. */
+@media (max-width: 575.98px) {
+  .dh-ai-launcher {
+    right: 14px;
+    bottom: 14px;
+  }
+
+  .dh-ai-panel {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: var(--dh-bg);
+  }
+
+  .dh-ai-msg {
+    max-width: 92%;
+  }
+}

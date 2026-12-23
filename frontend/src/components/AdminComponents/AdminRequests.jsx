@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import NavBar from '../landingComponents/NavBar';
 import PageHeader from '../common/PageHeader';
+import ExportButtons from '../common/ExportButtons';
 import { api } from '../../config/api';
 import { formatPrice, REQUEST_STATUS, STATUS_LABELS, requestTypeLabel } from '../../config/property';
+import RupeePrice from '../common/RupeePrice';
 
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : '–');
 
@@ -71,7 +73,9 @@ const AdminRequests = () => {
   return (
     <div>
       <NavBar />
-      <PageHeader eyebrow="Admin" title="Buy & Rent Requests" subtitle="Approve or reject what users have asked to buy or rent." />
+      <PageHeader eyebrow="Admin" title="Buy & Rent Requests" subtitle="Approve or reject what users have asked to buy or rent.">
+        <ExportButtons dataset="requests" label="all requests" />
+      </PageHeader>
       <div className="dh-container py-5">
         <div>
 
@@ -119,7 +123,7 @@ const AdminRequests = () => {
                       )}
                     </td>
                     <td>{requestTypeLabel(item.dealType)}</td>
-                    <td>{formatPrice(item.price, item.listingType)}</td>
+                    <td>{formatPrice(item.price, item.listingType)}<RupeePrice price={item.price} listingType={item.listingType} /></td>
                     <td>
                       <span className={`badge ${REQUEST_STATUS[item.status]?.badge}`}>{REQUEST_STATUS[item.status]?.label}</span>
                       {item.note && <div className="small featuredp message-cell mt-1">{item.note}</div>}
