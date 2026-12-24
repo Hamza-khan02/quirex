@@ -3,7 +3,8 @@ import { AuthenticationError, PermissionDeniedError, RateLimitError, Credentials
 import { optionalAuth } from "../middleware/auth.js";
 import { send } from "../utils/http.js";
 import { str } from "../utils/validate.js";
-import { assistantEnabled, runAssistant } from "../utils/assistant.js";
+import { assistantEnabled } from "../utils/claude.js";
+import { runAssistant } from "../utils/assistant.js";
 
 const assistantRoute = express.Router();
 

@@ -136,7 +136,7 @@ test("AI property assistant", async (t) => {
   await check("request: prompt caching", b.cache_control?.type === "ephemeral", json(b.cache_control));
   await check("request: room for thinking and the reply", b.max_tokens === 16000);
   await check("request: no thinking or sampling settings", b.thinking === undefined && b.temperature === undefined && b.top_p === undefined, json(b));
-  await check("request: the four tools", json(b.tools.map((tool) => tool.name)) === json(["search_properties", "get_property_details", "calculate_emi", "market_overview"]));
+  await check("request: the five tools", json(b.tools.map((tool) => tool.name)) === json(["search_properties", "get_property_details", "calculate_emi", "market_overview", "estimate_price"]));
   await check("request: tool inputs stream", b.tools.every((tool) => tool.eager_input_streaming === true));
   await check("request: tools may be used", b.tool_choice?.type === "auto", json(b.tool_choice));
   await check("request: system prompt and guest note", b.system[0].text.includes("property assistant on Quirex") && b.system[1].text === "The visitor is not signed in.", json(b.system));
@@ -182,6 +182,41 @@ test("AI property assistant", async (t) => {
   await check("emi: same maths as the calculator", Math.abs(emi.data.monthly_emi - emiFor(300000)) < 0.01 && emi.data.loan_amount === 240000 && emi.data.down_payment === 60000 && emi.data.years === 20 && emi.data.annual_interest_rate === 8.5, json(emi.data));
   await check("market: counts", market.data.listings === 5 && market.data.available_listings === 4 && json(market.data.available_by_property_type) === json({ flat: 2, house: 1, shop: 1 }), json(market.data));
   await check("market: locations with price ranges", market.data.locations.some((l) => l.location === "Kothrud, Pune" && l.listing_type === "rent" && l.available === 1 && l.min_price === 1200), json(market.data.locations));
+
+  // --- Price estimate: from similar listings, or why there is none
+  fake.script(
+    () => callTools(["estimate_price", { property_id: garden._id }], ["estimate_price", { property_id: "0123456789abcdef01234567" }]),
+    (body) => {
+      results = toolResults(body);
+      return text("Not enough data yet.");
+    }
+  );
+  r = await ask(question("Is the Garden Flat fairly priced?"));
+  await check("estimate: a status while it works", r.of("status").some((s) => s.text === "Estimating the price…"), json(r.of("status")));
+  const [few, unknown] = results;
+  await check("estimate: too few similar flats, and why", !few.isError && few.data.estimate_available === false && few.data.title === "Garden Flat" && few.data.reason.includes("flats for rent in Maharashtra"), json(few));
+  await check("estimate: unknown id is an error", unknown.isError && unknown.data.includes("No property"), json(unknown));
+
+  // Two more 2-bedroom flats for rent in Pune, with the rented one: three.
+  const { insertedIds } = await env.db.collection("properties").insertMany(
+    [1000, 1300].map((price, i) => ({
+      title: `Pune Flat ${i + 1}`, description: "x", listingType: "rent", propertyType: "flat", price, bedrooms: 2, bathrooms: 1,
+      location: "Aundh, Pune", state: "Maharashtra", city: "Pune", amenities: [], gallery: [], pic: "x.png",
+    }))
+  );
+  fake.script(
+    () => callTools(["estimate_price", { property_id: garden._id }]),
+    (body) => {
+      [captured] = toolResults(body);
+      return text("It's fair.");
+    }
+  );
+  await ask(question("Is the Garden Flat fairly priced?"));
+  await env.db.collection("properties").deleteMany({ _id: { $in: Object.values(insertedIds) } });
+  const estimate = captured.data;
+  await check("estimate: $990-$1,210 a month from three 2-bedroom flats", estimate.estimate_available === true && json(estimate.estimated_price) === json({ low: 990, middle: 1100, high: 1210 }) && estimate.asking_price === 1200, json(estimate));
+  await check("estimate: verdict, basis and a note", estimate.verdict === "within the usual range" && estimate.difference_from_middle_percent === 9 && estimate.based_on === "3 similar 2-bedroom flats for rent in Pune, Maharashtra" && estimate.price_per_sqft === null && estimate.note.includes("not a professional valuation"), json(estimate));
+  await check("estimate: similar listings with links and status", estimate.similar_properties.length === 3 && estimate.similar_properties.some((p) => p.id === rented._id && p.status === "rented" && p.url === `/property/${rented._id}`), json(estimate.similar_properties));
 
   // --- Bad tool input is never run
   fake.script(

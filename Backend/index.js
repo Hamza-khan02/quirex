@@ -24,6 +24,7 @@ import assistantRoute from "./route/assistantRoute.js";
 import statsRoute from "./route/statsRoute.js";
 import exportRoute from "./route/exportRoute.js";
 import listerRoute from "./route/listerRoute.js";
+import estimateRoute from "./route/estimateRoute.js";
 import { migrateProperties, migratePlaces } from "./utils/migrate.js";
 import { locationData } from "./utils/locations.js";
 import { updateExchangeRate } from "./utils/exchangeRate.js";
@@ -44,7 +45,8 @@ const TRUST_PROXY = Number(process.env.TRUST_PROXY || 0);
 // Attempts allowed per IP per 15 minutes on login, register and contact.
 const RATE_LIMIT_MAX = Number(process.env.RATE_LIMIT_MAX || 20);
 // Questions to the AI assistant allowed per IP every 15 minutes. Each one is
-// a paid call to the Claude API.
+// a paid call to the Claude API. AI explanations of price estimates have a
+// limit of the same size.
 const ASSISTANT_RATE_LIMIT_MAX = Number(process.env.ASSISTANT_RATE_LIMIT_MAX || 30);
 
 app.disable("x-powered-by");
@@ -89,6 +91,10 @@ app.use(
   "/api/assistant/chat",
   limiter(ASSISTANT_RATE_LIMIT_MAX, "You have asked a lot of questions. Please try again in a few minutes.")
 );
+app.use(
+  "/api/property/:id/price-estimate/explain",
+  limiter(ASSISTANT_RATE_LIMIT_MAX, "You have asked for a lot of explanations. Please try again in a few minutes.")
+);
 
 app.use("/api", router);
 app.use("/api", adminRoute);
@@ -102,6 +108,7 @@ app.use("/api", assistantRoute);
 app.use("/api", statsRoute);
 app.use("/api", exportRoute);
 app.use("/api", listerRoute);
+app.use("/api", estimateRoute);
 app.use("/api", locationRoute);
 app.use("/api", (req, res) => send(res, 404, "Route not found."));
 

@@ -13,6 +13,7 @@ import { LISTER_LABELS } from '../../config/lister';
 import { AmenityIcon } from '../common/Amenities';
 import LocationFields from '../common/LocationFields';
 import PinField from './PinField';
+import PriceSuggestion from './PriceSuggestion';
 import { PROPERTY_TYPES, LISTING_TYPES, AMENITIES, MAX_GALLERY, formatPrice } from '../../config/property';
 import { PINCODE_PATTERN, forgetLocations } from '../../config/locations';
 import {
@@ -178,6 +179,13 @@ const PropertyForm = ({
     const dollars = value.trim() === '' ? '' : Number.isFinite(amount) ? String(rupeesToDollars(amount, rate)) : value;
     setValue('price', dollars, { shouldDirty: true, shouldValidate: isSubmitted });
   };
+  // The suggested price's button: the dollars go in the price box, and the
+  // rupee box (if shown) shows them in rupees.
+  const applySuggestedPrice = (dollars) => {
+    setRupeesText(null);
+    setValue('price', String(dollars), { shouldDirty: true, shouldValidate: isSubmitted });
+  };
+  const [propertyType, area, bedrooms] = watch(['propertyType', 'area', 'bedrooms']);
 
   let priceHint = '';
   if (inRupees) {
@@ -342,6 +350,16 @@ const PropertyForm = ({
                   onChange={changePin}
                   error={errors?.lat?.message}
                 />
+
+                {/* Once the place and size are in: what similar properties cost. */}
+                <div className="col-12">
+                  <PriceSuggestion
+                    fields={{ listingType: listing, propertyType, state, city, area, bedrooms }}
+                    price={price}
+                    excludeId={defaultValues?._id}
+                    onUse={applySuggestedPrice}
+                  />
+                </div>
 
                 <div className="col-12">
                   <label htmlFor="pf-description" className="form-label">Description</label>

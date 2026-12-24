@@ -12,6 +12,7 @@ import {
 } from "../model/table.js";
 import { isObjectId } from "./validate.js";
 import { propertyFilter, SORTS } from "./propertySearch.js";
+import { estimatePrice, subjectOf } from "./priceEstimate.js";
 
 const MAX_RESULTS = 8;
 const DEFAULT_RESULTS = 5;
@@ -138,6 +139,39 @@ const calculateEmi = ({
     monthly_emi: roundMoney(emi),
     total_interest: roundMoney(emi * months - principal),
     total_payment: roundMoney(emi * months),
+  };
+};
+
+// The price estimate of the property page (priceEstimate.js), for the
+// assistant: prices in US dollars, for rentals per month.
+const estimatePriceTool = async ({ property_id: id }) => {
+  const property = isObjectId(id) ? await propertyModel.findById(id) : null;
+  if (!property) return { error: "No property has that id. Search again to find the right one." };
+  const estimate = await estimatePrice(subjectOf(property));
+  const about = { property_id: id, url: `/property/${id}`, title: property.title, listing_type: property.listingType };
+  if (!estimate.available) return { ...about, estimate_available: false, reason: estimate.message };
+  const perSqFt = estimate.perSqFt;
+  return {
+    ...about,
+    estimate_available: true,
+    asking_price: estimate.price,
+    estimated_price: { low: estimate.low, middle: estimate.mid, high: estimate.high },
+    price_per_sqft: perSqFt && { low: perSqFt.low, middle: perSqFt.mid, high: perSqFt.high, asking: perSqFt.asking },
+    verdict: estimate.verdict && `${estimate.verdict} the usual range`,
+    difference_from_middle_percent: estimate.difference,
+    based_on: estimate.basis,
+    confidence: estimate.confidence,
+    similar_properties: estimate.similar.map((p) => ({
+      id: p._id,
+      url: `/property/${p._id}`,
+      title: p.title,
+      price: p.price,
+      area_sqft: p.area,
+      bedrooms: p.bedrooms,
+      price_per_sqft: p.perSqFt,
+      status: p.status,
+    })),
+    note: "An estimate from similar listings on this site, not a professional valuation.",
   };
 };
 
@@ -292,6 +326,25 @@ export const TOOLS = [
     },
     status: "Looking at the market…",
     run: marketOverview,
+  },
+  {
+    definition: {
+      name: "estimate_price",
+      description:
+        "A fair price for one listing, worked out from similar listings on this site (same listing and " +
+        "property type, in the same city or else the same state), and whether its asking price is below, " +
+        "within or above the usual range. Use it when the visitor asks if a price is fair, good or too high, " +
+        "or what a property is worth. Use an id returned by search_properties.",
+      eager_input_streaming: true,
+      input_schema: {
+        type: "object",
+        properties: { property_id: { type: "string", maxLength: 24 } },
+        required: ["property_id"],
+        additionalProperties: false,
+      },
+    },
+    status: "Estimating the price…",
+    run: estimatePriceTool,
   },
 ];
 

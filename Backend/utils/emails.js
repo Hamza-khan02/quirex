@@ -2,35 +2,15 @@
 // for deliver() in mail.js. Everything that comes from people (names, titles,
 // notes) is escaped in the HTML.
 import { SITE_NAME, appUrl } from "./mail.js";
-import { exchangeRate } from "./exchangeRate.js";
+import { usdAndInr } from "./money.js";
 
 const escapeHtml = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // ----------------------------------------------------------------- formats
 
-// "$250,000" or "$900/month".
-const usd = (price, listingType) => {
-  const amount = Number(price);
-  if (!Number.isFinite(amount)) return "";
-  return `$${amount.toLocaleString("en-US")}${listingType === "rent" ? "/month" : ""}`;
-};
-
-const upTo2 = (value) => value.toLocaleString("en-IN", { maximumFractionDigits: 2 });
-
-// "≈ ₹2.31 Cr", "≈ ₹79.6 L" or "≈ ₹45,000/month", like the website.
-const inr = (price, listingType) => {
-  const amount = Math.round(Number(price) * exchangeRate().rate);
-  if (!Number.isFinite(amount)) return "";
-  const text =
-    amount >= 1e7 ? `₹${upTo2(amount / 1e7)} Cr` : amount >= 1e5 ? `₹${upTo2(amount / 1e5)} L` : `₹${amount.toLocaleString("en-IN")}`;
-  return `≈ ${text}${listingType === "rent" ? "/month" : ""}`;
-};
-
-const priceText = (property) => {
-  const dollars = usd(property.price, property.listingType);
-  return dollars ? `${dollars} (${inr(property.price, property.listingType)})` : "";
-};
+// "$250,000 (≈ ₹2.31 Cr)", like the website.
+const priceText = (property) => usdAndInr(property.price, property.listingType);
 
 // "Koregaon Park, Pune, Maharashtra 411001", without repeated parts.
 const placeText = (property) => {

@@ -17,6 +17,7 @@ import AmenityList from '../common/Amenities';
 import RecentlyViewed from '../common/RecentlyViewed';
 import ListedBy from '../common/ListedBy';
 import ContactLister from '../common/ContactLister';
+import PriceEstimate from '../common/PriceEstimate';
 import { api } from '../../config/api';
 import { getUser, propertiesPathFor } from '../../config/auth';
 import { recordView } from '../../config/recent';
@@ -190,8 +191,10 @@ const PropertyDetail = () => {
 
             <PropertyLocation property={property} />
 
-            {(property.listingType === 'sale' || (!property.isSold && (!user || user.userType === 'user'))) && (
+            {(property.listingType === 'sale' || !property.isSold) && (
               <div className="dh-detail-tools">
+                {/* Whether the price is fair matters only while it is for sale or rent. */}
+                {!property.isSold && <PriceEstimate key={`estimate-${property._id}`} property={property} />}
                 {property.listingType === 'sale' && <EmiCalculator price={property.price} />}
                 <ScheduleVisit property={property} />
                 <ContactLister key={property._id} property={property} />
