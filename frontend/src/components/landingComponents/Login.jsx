@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import Swal from 'sweetalert2';
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import NavBar from './NavBar';
 import AuthLayout from '../common/AuthLayout';
 import { api } from '../../config/api';
@@ -17,8 +17,16 @@ const schema = yup
     password: yup.string().required().min(8).max(20),
   })
 
+// A page of this site to go back to after logging in, from the link that
+// sent the visitor here (the AI Home Planner's "Log in" button).
+const returnPath = (state) => {
+  const from = state?.from;
+  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : null;
+};
+
 const Login = () => {
   const navigate = useNavigate()
+  const location = useLocation()
   const { register, handleSubmit, watch, formState: { errors } } = useForm({
     resolver: yupResolver(schema),
   });
@@ -32,7 +40,7 @@ const Login = () => {
         text: response.data.message,
         icon: "success"
       });
-      navigate(homePathFor(user))
+      navigate(returnPath(location.state) ?? homePathFor(user))
     } else {
       Swal.fire({
         title: "Login",

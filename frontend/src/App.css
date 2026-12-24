@@ -6,7 +6,8 @@
    pages       inner pages: details, login, about, services, contact, profile
    assistant   the "Ask AI" button and chat window
    charts      the admin dashboard's charts, featured badge and export buttons
-   maps        the results map, a property's location and the pin picker */
+   maps        the results map, a property's location and the pin picker
+   planner     the AI Home Planner: its form, the plan, the 3D view, printing */
 @import "./styles/tokens.css";
 @import "./styles/base.css";
 @import "./styles/components.css";
@@ -15,3 +16,4 @@
 @import "./styles/assistant.css";
 @import "./styles/charts.css";
 @import "./styles/maps.css";
+@import "./styles/planner.css";

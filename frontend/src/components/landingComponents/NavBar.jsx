@@ -19,6 +19,7 @@ const LINKS = {
   ],
   user: [
     { to: '/user-property', label: 'Properties' },
+    { to: '/home-planner', label: 'AI Planner' },
     { to: '/user-wishlist', label: 'Wishlist' },
     { to: '/user-requests', label: 'Requests' },
     { to: '/user-visits', label: 'Visits' },
@@ -31,12 +32,14 @@ const LINKS = {
     { to: '/my-listings', label: 'My Listings' },
     { to: '/my-messages', label: 'Messages' },
     { to: '/property', label: 'Properties' },
+    { to: '/home-planner', label: 'AI Planner' },
     { to: '/my-profile', label: 'Profile' },
     { to: '/contact', label: 'Contact' },
   ],
   guest: [
     { to: '/', label: 'Home', end: true },
     { to: '/property', label: 'Properties' },
+    { to: '/home-planner', label: 'AI Planner' },
     { to: '/about', label: 'About' },
     { to: '/services', label: 'Services' },
     { to: '/contact', label: 'Contact' },

@@ -552,7 +552,25 @@ thead.table-dark th {
   color: var(--dh-text);
   font-size: 0.93rem;
   font-weight: 500;
+  white-space: nowrap;
   transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+/* On small laptops the links sit a little closer, so a buyer's eight fit
+   beside the logo on one line. */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .dh-nav .navbar-nav {
+    gap: 0;
+  }
+
+  .dh-nav .nav-link {
+    padding: 0.45rem 0.6rem !important;
+    font-size: 0.86rem;
+  }
+
+  .dh-nav-actions .dh-btn {
+    padding: 0.55rem 0.95rem;
+  }
 }
 
 .dh-nav .nav-link:hover {

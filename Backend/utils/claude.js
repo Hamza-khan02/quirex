@@ -1,6 +1,6 @@
 // The Claude API settings the site's AI features share: the property
-// assistant (assistant.js) and the explanations of price estimates
-// (priceEstimate.js).
+// assistant (assistant.js), the explanations of price estimates
+// (priceEstimate.js) and the home planner (homePlanner.js).
 //
 // Settings (Backend/.env):
 //   ANTHROPIC_API_KEY  turns the AI features on (or ANTHROPIC_AUTH_TOKEN)

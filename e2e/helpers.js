@@ -118,8 +118,9 @@ const spawnLogged = (args, cwd, env) => {
   return child;
 };
 
-// serverEnv: extra environment variables for the API server.
-export const startApp = async (t, name, { serverEnv = {} } = {}) => {
+// serverEnv: extra environment variables for the API server. browserArgs:
+// extra command-line switches for the browser.
+export const startApp = async (t, name, { serverEnv = {}, browserArgs = [] } = {}) => {
   // The site's emails land here (`mail` below), never in a real inbox.
   const mail = await startFakeSmtp();
   const [apiPort, webPort] = [await freePort(), await freePort()];
@@ -200,7 +201,7 @@ export const startApp = async (t, name, { serverEnv = {} } = {}) => {
   await waitUntil(() => backend.log.includes("Server running"), () => `the API server:\n${backend.log}`);
   await waitUntil(async () => (await fetch(WEB)).ok, () => `the frontend preview server:\n${preview.log}`);
 
-  browser = await chromium.launch({ channel: CHANNEL, headless: true });
+  browser = await chromium.launch({ channel: CHANNEL, headless: true, args: browserArgs });
   page = await (await browser.newContext({ viewport: { width: 1366, height: 900 } })).newPage();
   // CI machines are slower than a laptop; allow more time for each step.
   page.setDefaultTimeout(20000);

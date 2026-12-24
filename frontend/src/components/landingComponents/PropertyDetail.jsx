@@ -18,6 +18,7 @@ import RecentlyViewed from '../common/RecentlyViewed';
 import ListedBy from '../common/ListedBy';
 import ContactLister from '../common/ContactLister';
 import PriceEstimate from '../common/PriceEstimate';
+import PlannerPromo from '../common/PlannerPromo';
 import { api } from '../../config/api';
 import { getUser, propertiesPathFor } from '../../config/auth';
 import { recordView } from '../../config/recent';
@@ -198,6 +199,7 @@ const PropertyDetail = () => {
                 {property.listingType === 'sale' && <EmiCalculator price={property.price} />}
                 <ScheduleVisit property={property} />
                 <ContactLister key={property._id} property={property} />
+                <PlannerPromo property={property} />
               </div>
             )}
 

@@ -11,6 +11,7 @@ import Property from './components/landingComponents/Property';
 import UserRegister from './components/landingComponents/UserRegister';
 import Footer from './components/landingComponents/Footer'
 import Compare from './components/landingComponents/Compare';
+import HomePlanner from './components/landingComponents/HomePlanner';
 import CompareBar from './components/common/CompareBar';
 import AiAssistant from './components/common/AiAssistant';
 import Login from './components/landingComponents/Login';
@@ -65,6 +66,7 @@ useEffect(()=>{
           <Route path='/property' element={<Property />} />
           <Route path='/property/:id' element={<PropertyDetail />} />
           <Route path='/compare' element={<Compare />} />
+          <Route path='/home-planner' element={<HomePlanner />} />
           <Route path='/contact' element={<ContactUs />} />
           <Route path='/register' element={<UserRegister />} />
           <Route path='/login' element={<Login />} />

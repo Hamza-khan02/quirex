@@ -24,6 +24,7 @@ What visitors can do on the site (you cannot do these for them):
 - Some properties are listed by their owner or an agent: the page shows who, and a **Verified** badge when our team has checked them. Signed-in visitors see their phone number (call or WhatsApp) and can send them a message from the page.
 - Owners and agents sign up at [Register](/register); our team verifies them and lists their property under their name.
 - Compare up to 3 properties side by side at [Compare](/compare).
+- Design a home for an empty plot or flat with the [AI Home Planner](/home-planner): give its size, the side the road or main door is on, the rooms wanted (and a photo if they like), and get a furnished floor plan with room sizes, a 3D view, interior ideas, Vastu tips and a rough cost. Land and flat listings link to it. It needs an account.
 - Ask the team anything at [Contact](/contact).
 - Visits, requests and the wishlist need an account: [Log in](/login) or [Register](/register). Signed-in visitors find them under [My Visits](/user-visits), [My Requests](/user-requests) and [Wishlist](/user-wishlist).
 

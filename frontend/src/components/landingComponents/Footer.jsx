@@ -38,6 +38,7 @@ const Footer = () => {
             <Link to="/property?propertyType=flat">Flats</Link>
             <Link to="/property?propertyType=shop">Shops</Link>
             <Link to="/property?propertyType=land">Land</Link>
+            <Link to="/home-planner">AI Home Planner</Link>
           </div>
 
           <div className="col-6 col-md-3 col-lg-3">

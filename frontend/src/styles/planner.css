@@ -1,0 +1,819 @@
+/* ---------- AI Home Planner: the form ---------- */
+.dh-planner-form.form-box {
+  padding: 30px;
+}
+
+.dh-planner-fields,
+.dh-planner-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dh-planner-field {
+  margin-bottom: 24px;
+}
+
+.dh-planner-hint {
+  margin: 8px 0 0;
+  color: var(--dh-muted);
+  font-size: 0.82rem;
+}
+
+.dh-planner-hint strong {
+  color: var(--dh-ink);
+}
+
+.dh-planner-optional {
+  color: var(--dh-muted);
+  font-weight: 400;
+}
+
+.dh-planner-count {
+  color: var(--dh-muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plot or flat, as two cards */
+.dh-kind-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+
+.dh-kind-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid rgba(43, 42, 94, 0.12);
+  border-radius: var(--dh-radius);
+  background: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+.dh-kind-card:hover {
+  border-color: rgba(43, 42, 94, 0.3);
+}
+
+.dh-kind-card.is-active {
+  border-color: var(--dh-ink);
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--dh-ink), var(--dh-shadow-sm);
+}
+
+.dh-kind-card strong,
+.dh-kind-card small {
+  display: block;
+}
+
+.dh-kind-card strong {
+  color: var(--dh-ink);
+  font-size: 0.98rem;
+}
+
+.dh-kind-card small {
+  color: var(--dh-muted);
+  font-size: 0.8rem;
+}
+
+/* Radio buttons and checkboxes drawn as pills */
+.dh-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dh-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(43, 42, 94, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--dh-text);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+}
+
+.dh-pill:hover {
+  border-color: rgba(43, 42, 94, 0.35);
+  color: var(--dh-ink);
+}
+
+.dh-pill.is-active {
+  border-color: var(--dh-ink);
+  background: var(--dh-ink);
+  color: #fff;
+}
+
+/* The real inputs stay in place for the keyboard and screen readers. */
+.dh-kind-card input,
+.dh-pill input,
+.dh-planner-drop input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dh-kind-card:focus-within,
+.dh-pill:focus-within,
+.dh-planner-drop:focus-within {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(141, 185, 240, 0.55);
+}
+
+.dh-pill.is-active:focus-within {
+  box-shadow: 0 0 0 4px rgba(141, 185, 240, 0.7);
+}
+
+.dh-planner-fields:disabled .dh-kind-card,
+.dh-planner-fields:disabled .dh-pill,
+.dh-planner-fields:disabled .dh-planner-drop {
+  cursor: default;
+  opacity: 0.7;
+}
+
+/* The photo: a drop area, then a preview */
+.dh-planner-drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1.5px dashed rgba(61, 104, 168, 0.45);
+  border-radius: var(--dh-radius);
+  background: rgba(233, 232, 248, 0.45);
+  color: var(--dh-text);
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.dh-planner-drop:hover {
+  border-color: var(--dh-blue-deep);
+  background: rgba(233, 232, 248, 0.8);
+}
+
+.dh-planner-drop > svg {
+  flex-shrink: 0;
+  color: var(--dh-blue-deep);
+  font-size: 1.8rem;
+}
+
+.dh-planner-drop strong {
+  color: var(--dh-ink);
+}
+
+.dh-planner-drop small {
+  display: block;
+  color: var(--dh-muted);
+  font-size: 0.8rem;
+}
+
+.dh-planner-photo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  border: 1px solid rgba(43, 42, 94, 0.12);
+  border-radius: var(--dh-radius);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.dh-planner-photo img {
+  width: 96px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.dh-planner-photo div {
+  min-width: 0;
+  flex: 1;
+}
+
+.dh-planner-photo strong,
+.dh-planner-photo small {
+  display: block;
+}
+
+.dh-planner-photo strong {
+  overflow: hidden;
+  color: var(--dh-ink);
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dh-planner-photo small {
+  color: var(--dh-muted);
+  font-size: 0.8rem;
+}
+
+/* Notes above the form */
+.dh-planner-alert,
+.dh-planner-listing,
+.dh-planner-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 22px;
+  padding: 14px 16px;
+  border-radius: var(--dh-radius-sm);
+  font-size: 0.9rem;
+}
+
+.dh-planner-alert > svg,
+.dh-planner-listing > svg,
+.dh-planner-error > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  font-size: 1.15rem;
+}
+
+.dh-planner-listing {
+  background: var(--dh-gradient-cool);
+  color: var(--dh-ink);
+}
+
+.dh-planner-error {
+  margin: 0 0 18px;
+  border: 1px solid rgba(184, 64, 92, 0.3);
+  background: #FBEFF2;
+  color: #8E2C45;
+}
+
+.dh-planner-last {
+  margin: -6px 0 20px;
+  color: var(--dh-muted);
+  font-size: 0.88rem;
+}
+
+.dh-planner-last strong {
+  color: var(--dh-ink);
+}
+
+.dh-planner-last .btn-link {
+  font-size: inherit;
+  font-weight: 600;
+}
+
+/* Sending, and the wait for the plan */
+.dh-planner-submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  padding-top: 6px;
+}
+
+.dh-planner-submit small {
+  color: var(--dh-muted);
+  font-size: 0.82rem;
+}
+
+.dh-planner-busy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: var(--dh-radius);
+  background: var(--dh-gradient);
+}
+
+.dh-planner-busy .spinner-border {
+  width: 1.6rem;
+  height: 1.6rem;
+  flex-shrink: 0;
+  border-width: 0.2em;
+  color: var(--dh-ink);
+}
+
+.dh-planner-busy div {
+  flex: 1;
+  min-width: 180px;
+}
+
+.dh-planner-busy strong,
+.dh-planner-busy small {
+  display: block;
+  color: var(--dh-ink);
+}
+
+.dh-planner-busy small {
+  font-size: 0.82rem;
+}
+
+.dh-planner-clock {
+  color: var(--dh-ink);
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What you get */
+.dh-planner-side.amenity-card {
+  padding: 28px;
+  text-align: left;
+}
+
+.dh-planner-side h2 {
+  margin-bottom: 18px;
+  font-size: 1.15rem;
+}
+
+.dh-planner-side ul {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dh-planner-side li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.dh-planner-side strong,
+.dh-planner-side small {
+  display: block;
+}
+
+.dh-planner-side strong {
+  color: var(--dh-ink);
+  font-size: 0.95rem;
+}
+
+.dh-planner-side small {
+  color: var(--dh-muted);
+  font-size: 0.84rem;
+}
+
+.dh-planner-result {
+  scroll-margin-top: calc(var(--dh-nav-space) + 12px);
+}
+
+.dh-planner-result:focus {
+  outline: none;
+}
+
+/* The card on land and flat listings */
+.dh-planner-promo-text {
+  margin-bottom: 18px;
+  color: var(--dh-text);
+  font-size: 0.92rem;
+}
+
+/* ---------- A designed plan ---------- */
+.dh-plan-result {
+  display: grid;
+  gap: 28px;
+}
+
+.dh-plan-card.amenity-card {
+  padding: 28px;
+  text-align: left;
+}
+
+.dh-plan-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dh-plan-head .btn {
+  flex-shrink: 0;
+}
+
+.dh-plan-title {
+  margin: 0 0 10px;
+  font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+  letter-spacing: -0.02em;
+}
+
+.dh-plan-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dh-plan-facts li {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--dh-lavender);
+  color: var(--dh-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.dh-plan-summary {
+  margin: 16px 0 0;
+  color: var(--dh-text);
+}
+
+.dh-plan-warnings {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid rgba(224, 112, 63, 0.35);
+  border-radius: var(--dh-radius-sm);
+  background: #FDF3EE;
+  color: #7A3A1C;
+  font-size: 0.88rem;
+}
+
+.dh-plan-warnings > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  font-size: 1.15rem;
+}
+
+.dh-plan-warnings ul {
+  margin: 4px 0 0;
+  padding-left: 1.1rem;
+}
+
+.dh-plan-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0 16px;
+}
+
+.dh-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(43, 42, 94, 0.1);
+  border-radius: 999px;
+  background: rgba(233, 232, 248, 0.7);
+}
+
+.dh-segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.42rem 0.95rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dh-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.dh-segmented button:hover {
+  color: var(--dh-ink);
+}
+
+.dh-segmented button.is-active {
+  background: #fff;
+  color: var(--dh-ink);
+  box-shadow: 0 4px 12px -6px rgba(43, 42, 94, 0.45);
+}
+
+.dh-segmented button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(141, 185, 240, 0.7);
+}
+
+.dh-plan-switch {
+  margin: 0 0 0 4px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--dh-ink);
+}
+
+.dh-plan-canvas {
+  overflow: hidden;
+  border: 1px solid rgba(43, 42, 94, 0.1);
+  border-radius: var(--dh-radius);
+  background: #fff;
+}
+
+.dh-plan-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(80vh, 920px);
+}
+
+.dh-plan-3d {
+  width: 100%;
+  height: clamp(340px, 64vh, 660px);
+  cursor: grab;
+  touch-action: none;
+}
+
+.dh-plan-3d:active {
+  cursor: grabbing;
+}
+
+.dh-plan-3d canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.dh-plan-3d-note {
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--dh-muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.dh-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.dh-plan-actions .btn,
+.dh-plan-head .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dh-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 28px;
+  align-items: start;
+}
+
+.dh-plan-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: 1.1rem;
+}
+
+.dh-plan-subtitle svg {
+  color: var(--dh-blue-deep);
+}
+
+.dh-plan-rooms {
+  --bs-table-bg: transparent;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.dh-plan-rooms th,
+.dh-plan-rooms td {
+  padding: 0.5rem 0.4rem;
+  border-color: var(--dh-line);
+  white-space: nowrap;
+}
+
+.dh-plan-rooms thead th {
+  color: var(--dh-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dh-plan-rooms tbody th {
+  color: var(--dh-ink);
+  font-weight: 600;
+  white-space: normal;
+}
+
+.dh-plan-rooms tfoot th,
+.dh-plan-rooms tfoot td {
+  border-bottom: 0;
+  color: var(--dh-ink);
+  font-weight: 700;
+}
+
+.dh-plan-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border: 1px solid rgba(43, 42, 94, 0.25);
+  border-radius: 4px;
+  vertical-align: -1px;
+}
+
+.dh-plan-open {
+  color: var(--dh-muted);
+  font-weight: 400;
+}
+
+.dh-plan-costs {
+  margin: 0;
+}
+
+.dh-plan-costs > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--dh-line);
+}
+
+.dh-plan-costs dt {
+  color: var(--dh-text);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.dh-plan-costs dt small {
+  display: block;
+  color: var(--dh-muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.dh-plan-costs dd {
+  margin: 0;
+  color: var(--dh-ink);
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dh-plan-costs dd small {
+  display: block;
+  color: var(--dh-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.dh-plan-costs .dh-plan-total {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--dh-radius-sm);
+  background: var(--dh-gradient);
+}
+
+.dh-plan-total dt {
+  color: var(--dh-ink);
+  font-weight: 700;
+}
+
+.dh-plan-total dd {
+  font-size: 1.2rem;
+}
+
+.dh-plan-total dd small {
+  color: var(--dh-text);
+}
+
+.dh-plan-interior {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 16px;
+}
+
+.dh-plan-idea {
+  padding: 18px;
+  border: 1px solid rgba(43, 42, 94, 0.1);
+  border-radius: var(--dh-radius);
+  background: rgba(255, 255, 255, 0.75);
+  font-size: 0.88rem;
+}
+
+.dh-plan-idea h4 {
+  margin-bottom: 10px;
+  font-size: 1rem;
+}
+
+.dh-plan-idea p {
+  margin-bottom: 6px;
+}
+
+.dh-plan-idea b {
+  color: var(--dh-ink);
+}
+
+.dh-plan-colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.dh-plan-colours li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dh-text);
+  font-size: 0.8rem;
+}
+
+.dh-plan-colours i {
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(43, 42, 94, 0.2);
+  border-radius: 6px;
+}
+
+.dh-plan-tip {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 0 !important;
+  color: var(--dh-muted);
+}
+
+.dh-plan-tip svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: #C98A16;
+}
+
+.dh-plan-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.92rem;
+}
+
+.dh-plan-list li + li {
+  margin-top: 8px;
+}
+
+.dh-plan-disclaimer {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--dh-muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.dh-plan-disclaimer svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+@media (max-width: 575.98px) {
+  .dh-planner-form.form-box,
+  .dh-plan-card.amenity-card,
+  .dh-planner-side.amenity-card {
+    padding: 20px 16px;
+  }
+
+  .dh-plan-head {
+    flex-direction: column;
+  }
+}
+
+/* Printing a plan prints the plan, not the site around it. */
+@media print {
+  body:has(.dh-plan-result) .dh-nav-wrap,
+  body:has(.dh-plan-result) .dh-page-header,
+  body:has(.dh-plan-result) .footer,
+  body:has(.dh-plan-result) .dh-ai-launcher,
+  body:has(.dh-plan-result) .dh-ai-panel,
+  body:has(.dh-plan-result) .dh-compare-bar,
+  .dh-no-print {
+    display: none !important;
+  }
+
+  body:has(.dh-plan-result) .dh-overlap {
+    margin-top: 0;
+  }
+
+  .dh-plan-card.amenity-card {
+    border-color: #DDDDE8;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    break-inside: avoid;
+  }
+
+  .dh-plan-svg {
+    max-height: 24cm;
+  }
+}
