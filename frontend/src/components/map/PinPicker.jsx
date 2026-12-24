@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import L, { createMap, pinIcon } from './leaflet';
+import L, { createMap, pinIcon, removeMap } from './leaflet';
 import { ZOOM_FOR, roundCoordinate } from '../../config/map';
 
 // A map for placing a property's pin: a click drops the pin, dragging moves
@@ -26,7 +26,7 @@ const PinPicker = ({ pin, centre, onChange }) => {
     });
     mapRef.current = map;
     return () => {
-      map.remove();
+      removeMap(map);
       mapRef.current = null;
       markerRef.current = null;
     };

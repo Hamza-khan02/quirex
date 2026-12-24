@@ -16,6 +16,15 @@ export const createMap = (element) => {
   return map;
 };
 
+// Takes a map off the page. Leaflet 1.9 finishes a zoom animation from a
+// timer, which throws if the map has been removed by then (as when a visitor
+// leaves the page while the map zooms in), so a running zoom is marked as
+// over first.
+export const removeMap = (map) => {
+  map._animatingZoom = false;
+  map.remove();
+};
+
 // Builds an element without HTML strings, so text from listings can never
 // become markup: el('a', { href, className, text }, [children]).
 export const el = (tag, props = {}, children = []) => {

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import L, { createMap, pinIcon } from './leaflet';
+import L, { createMap, pinIcon, removeMap } from './leaflet';
 import { ZOOM_FOR, RADIUS_FOR } from '../../config/map';
 
 // Where one property is. An exact pin gets a marker; an approximate point
@@ -28,7 +28,7 @@ const PlaceMap = ({ point, title }) => {
     } else {
       map.setView(centre, ZOOM_FOR[level] ?? ZOOM_FOR.state);
     }
-    return () => map.remove();
+    return () => removeMap(map);
   }, [lat, lng, approximate, level, title]);
 
   return <div ref={container} className="dh-map dh-map-md" role="region" aria-label={`Map showing where ${title} is`} />;

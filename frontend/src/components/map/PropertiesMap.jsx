@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import L, { createMap, el } from './leaflet';
+import L, { createMap, el, removeMap } from './leaflet';
 import { shortPrice, pointNote } from '../../config/map';
 import { formatPrice, formatPlace, STATUS_LABELS } from '../../config/property';
 import { currentRupeeRate, rupeePrice } from '../../config/currency';
@@ -175,7 +175,7 @@ const PropertiesMap = ({ items }) => {
     map.on('zoomend', () => drawRef.current());
     mapRef.current = map;
     return () => {
-      map.remove();
+      removeMap(map);
       mapRef.current = null;
       drawRef.current = () => {};
     };

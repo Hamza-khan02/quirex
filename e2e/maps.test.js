@@ -76,7 +76,11 @@ test("results map, property location map and the admin's map pin", async (t) => 
   await check("approximate popup says so", flat(await popup.innerText()).includes("Approximate: shown at the middle of pincode 403516."));
   await page.getByRole("button", { name: "List", exact: true }).click();
   await page.waitForFunction(() => !location.search.includes("view=map"));
-  await check("back to the list keeps the search", page.url().includes("state=Goa") && (await page.locator(".card .card-title").count()) === 2);
+  // The router draws the list just after the address changes.
+  const listShown = await page
+    .waitForFunction(() => document.querySelectorAll(".card .card-title").length === 2, null, { timeout: 10000 })
+    .then(() => true, () => false);
+  await check("back to the list keeps the search", page.url().includes("state=Goa") && listShown, `${page.url()}, ${await page.locator(".card .card-title").count()} cards`);
 
   // ------------------------------------------------------------ property pages
   await page.goto(`${WEB}/property/${pinned._id}`);
@@ -97,6 +101,31 @@ test("results map, property location map and the admin's map pin", async (t) => 
   await page.goto(`${WEB}/property/${nowhere._id}`);
   await page.getByText("The map will appear once the property's city or pincode is added.").waitFor();
   await check("detail: no map without a place", (await page.locator(".dh-map").count()) === 0);
+
+  // A state's map zooms in from all of India with an animation. Leaving the
+  // page while it runs must not leave Leaflet finishing it on a removed map.
+  const goa = await add({ title: "Goa Cottage", price: "250000", propertyType: "house", location: "Near the beach", state: "Goa" });
+  await page.goto(`${WEB}/property/${goa._id}`);
+  const problemsBefore = consoleProblems.length;
+  const leftMidZoom = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const started = performance.now();
+        const leave = () => {
+          if (document.querySelector(".dh-map .leaflet-zoom-anim")) {
+            document.querySelector('.footer a[href="/about"]').click();
+            resolve(true);
+          } else if (performance.now() - started > 10000) resolve(false);
+          else requestAnimationFrame(leave);
+        };
+        leave();
+      })
+  );
+  await page.waitForURL(`${WEB}/about`);
+  // Leaflet ends a zoom 250 ms after it starts.
+  await page.waitForTimeout(600);
+  await check("detail: left the page while its map was zooming", leftMidZoom);
+  await check("detail: leaving mid-zoom logs no error", consoleProblems.length === problemsBefore, consoleProblems.slice(problemsBefore).join("\n"));
 
   // ------------------------------------------------------------ the admin's map pin
   await page.goto(`${WEB}/login`);
