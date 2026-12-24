@@ -71,7 +71,9 @@ const PropertyReviews = ({ propertyId, onChange }) => {
       <p className="dh-eyebrow">Reviews</p>
       <h2 className="dh-title h3 mb-4">What buyers say</h2>
       <div className="row g-4">
-        {user?.userType !== 'admin' && (
+        {/* Buyers write reviews; visitors are asked to log in. Admins,
+            owners and agents only read them. */}
+        {(!user || user.userType === 'user') && (
           <div className="col-lg-5">
             {showForm ? (
               <form onSubmit={submit} className="form-box">
@@ -99,7 +101,7 @@ const PropertyReviews = ({ propertyId, onChange }) => {
           </div>
         )}
 
-        <div className={user?.userType === 'admin' ? 'col-12' : 'col-lg-7'}>
+        <div className={user && user.userType !== 'user' ? 'col-12' : 'col-lg-7'}>
           {reviews.length == 0 && <div className="amenity-card text-start"><p className="featuredp mb-0">No reviews yet.</p></div>}
           {reviews.map((review) => (
             <div key={review._id} className="amenity-card text-start mb-3 review-card">

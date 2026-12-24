@@ -12,6 +12,8 @@ import { getUser } from '../../config/auth';
 import { MAX_COMPARE, clearCompare, removeFromCompare, useCompareIds } from '../../config/compare';
 import { AMENITIES, LISTING_TYPES, PROPERTY_TYPES, STATUS_LABELS, formatPrice, formatPlace, labelFor } from '../../config/property';
 import RupeePrice from '../common/RupeePrice';
+import { listerTitle } from '../../config/lister';
+import { SITE } from '../../config/site';
 
 const listPathFor = (user) => {
   if (user?.userType === 'admin') return '/admin-list';
@@ -46,6 +48,8 @@ const ROWS = [
   { label: 'Bathrooms', render: (p) => p.bathrooms || '–', value: (p) => p.bathrooms || undefined, best: 'max' },
   { label: 'Area', render: (p) => (p.area > 0 ? `${p.area.toLocaleString('en-US')} sq ft` : '–'), value: (p) => (p.area > 0 ? p.area : undefined), best: 'max' },
   { label: 'Location', render: (p) => formatPlace(p, { full: true }) },
+  // The owner or agent, and whether our team has verified them.
+  { label: 'Listed by', render: (p) => (p.lister ? `${p.lister.name} (${listerTitle(p.lister)})` : `${SITE.name} team`) },
   {
     label: 'Rating',
     render: (p) => (p.rating?.count > 0

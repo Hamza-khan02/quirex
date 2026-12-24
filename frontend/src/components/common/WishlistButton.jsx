@@ -6,7 +6,7 @@ import { api } from '../../config/api';
 import { getUser } from '../../config/auth';
 
 // Heart that saves a property to the user's wishlist. Visitors are sent to
-// log in; admins don't get the button.
+// log in; admins, owners and agents don't get the button.
 const WishlistButton = ({ property, onChange, className = '' }) => {
   const navigate = useNavigate();
   const user = getUser();
@@ -17,7 +17,7 @@ const WishlistButton = ({ property, onChange, className = '' }) => {
     setSaved(Boolean(property?.isSaved));
   }, [property?.isSaved]);
 
-  if (user?.userType === 'admin') return null;
+  if (user && user.userType !== 'user') return null;
 
   const toggle = async () => {
     if (!user) {

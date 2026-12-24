@@ -62,7 +62,8 @@ const firstName = (name) => String(name ?? "").trim().split(/\s+/)[0] || "there"
 //   facts    [label, value] rows (the property, the time...)
 //   note     the admin's note, quoted
 //   button   { label, url }
-const compose = ({ to, subject: rawSubject, heading, name, greeting: ownGreeting, lines = [], facts = [], note, noteLabel = "Note from us", button, footer }) => {
+//   replyTo  where replies go, when not to the site
+const compose = ({ to, replyTo, subject: rawSubject, heading, name, greeting: ownGreeting, lines = [], facts = [], note, noteLabel = "Note from us", button, footer }) => {
   // One line: names and titles come from people and may hold line breaks.
   const subject = String(rawSubject).replace(/\s+/g, " ").trim();
   const greeting = ownGreeting || `Hi ${firstName(name)},`;
@@ -121,7 +122,7 @@ ${p(escapeHtml(signOff))}
 </body>
 </html>`;
 
-  return { to, subject, text, html };
+  return { to, subject, text, html, ...(replyTo && { replyTo }) };
 };
 
 const propertyFacts = (property) =>
@@ -264,4 +265,38 @@ export const visitDeclinedEmail = (user, property, visit) =>
     facts: visitFacts(property, visit),
     note: visit.note,
     button: property ? { label: "Book another time", url: appUrl(`/property/${property._id}`) } : { label: "See your visits", url: appUrl("/user-visits") },
+  });
+
+// ------------------------------------------------------- owners and agents
+
+const listerWord = (user) => (user.userType === "agent" ? "agent" : "owner");
+
+export const accountVerifiedEmail = (user) =>
+  compose({
+    to: user.email,
+    subject: `Your ${SITE_NAME} account is verified`,
+    heading: "Your account is verified",
+    name: user.name,
+    lines: [
+      `We've checked your details. Properties listed under your name now show you as a Verified ${listerWord(user)}.`,
+      "Buyers can call you or send you a message from the property pages. Their messages come to you by email as well.",
+    ],
+    button: { label: "See your listings", url: appUrl("/my-listings") },
+  });
+
+// `message` from a user to `lister`, the owner or agent of `property`.
+// Replying to the email answers the sender.
+export const newMessageEmail = (lister, property, message) =>
+  compose({
+    to: lister.email,
+    replyTo: message.email,
+    subject: `New message about ${property?.title ?? "your property"} from ${message.name}`,
+    heading: "Someone is interested in your property",
+    name: lister.name,
+    lines: [`${message.name} sent you a message about this property. Reply to this email to answer them, or give them a call.`],
+    facts: [...propertyFacts(property), ...contactFacts(message, "From")],
+    note: message.message,
+    noteLabel: "Their message",
+    button: { label: "See your messages", url: appUrl("/my-messages") },
+    footer: `You are getting this email because a property is listed under your account at ${SITE_NAME}.`,
   });

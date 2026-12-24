@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import express from "express";
 import bcrypt from "bcryptjs";
-import { userModel, propertyModel, buyerModel, findByIds } from "../model/table.js";
+import { userModel, propertyModel, buyerModel, findByIds, ACCOUNT_TYPES, isLister } from "../model/table.js";
 import { authenticate, signToken } from "../middleware/auth.js";
 import { send } from "../utils/http.js";
 import { str, passwordField, passwordError, isEmail } from "../utils/validate.js";
@@ -25,6 +25,35 @@ const checkPassword = async (user, password) => {
   return true;
 };
 
+const MAX_AGENCY = 100;
+const MAX_RERA = 50;
+// RERA numbers differ from state to state ("A51700012345",
+// "UPRERAAGT10202", "RAJ/A/2019/1234"), so only the characters are checked.
+const RERA_PATTERN = /^[A-Z0-9][A-Z0-9/.\- ]*$/;
+
+// An agent's agency and RERA registration number, both optional. Returns
+// { agency, reraNumber } or { error }.
+const readAgentDetails = (body) => {
+  const agency = str(body.agency);
+  const reraNumber = str(body.reraNumber).toUpperCase();
+  if (agency.length > MAX_AGENCY) {
+    return { error: `The agency name can be ${MAX_AGENCY} characters at most.` };
+  }
+  if (reraNumber && (reraNumber.length > MAX_RERA || !RERA_PATTERN.test(reraNumber))) {
+    return { error: `The RERA number can have letters, digits, spaces and / . - (${MAX_RERA} characters at most).` };
+  }
+  return { agency, reraNumber };
+};
+
+const REGISTERED = {
+  user: "User registered successfully.",
+  owner: "Registered as a property owner. Our team will check your details and mark your account Verified.",
+  agent: "Registered as an agent. Our team will check your details and mark your account Verified.",
+};
+
+// Multipart form: name, email, password, contact, address, profile (a
+// picture) and optionally accountType: "user" (buys or rents, the default),
+// "owner" or "agent". Agents may add agency and reraNumber.
 router.post("/user-register", async (req, res) => {
   const body = req.body ?? {};
   const name = str(body.name);
@@ -32,12 +61,18 @@ router.post("/user-register", async (req, res) => {
   const contact = str(body.contact);
   const address = str(body.address);
   const password = passwordField(body.password);
+  const accountType = str(body.accountType) || "user";
 
   if (!name || !contact || !address || !isEmail(email)) {
     return send(res, 400, "Name, a valid email, contact and address are required.");
   }
+  if (!ACCOUNT_TYPES.includes(accountType)) {
+    return send(res, 400, `Account type must be one of: ${ACCOUNT_TYPES.join(", ")}.`);
+  }
   const badPassword = passwordError(password);
   if (badPassword) return send(res, 400, badPassword);
+  const agent = accountType === "agent" ? readAgentDetails(body) : {};
+  if (agent.error) return send(res, 400, agent.error);
 
   const image = getImage(req, "profile");
   if (image.error) return send(res, image.status, image.error);
@@ -56,8 +91,10 @@ router.post("/user-register", async (req, res) => {
       contact,
       address,
       profile,
+      userType: accountType,
+      ...(accountType === "agent" && { agency: agent.agency, reraNumber: agent.reraNumber }),
     });
-    return send(res, 200, "User registered successfully.", user);
+    return send(res, 200, REGISTERED[accountType], user);
   } catch (err) {
     await removeImage(profile);
     throw err;
@@ -87,7 +124,10 @@ router.post("/login", async (req, res) => {
 
 // Updates the logged-in user's own profile. The email is the login identity
 // and cannot be changed here. Password and picture are optional: leave them
-// out to keep the current ones.
+// out to keep the current ones. Agents can also change agency and
+// reraNumber (left out, they stay). A verified owner or agent who changes
+// their name, agency or RERA number loses the Verified badge until the admin
+// checks again.
 router.put("/user-update", authenticate, async (req, res) => {
   const body = req.body ?? {};
   const name = str(body.name);
@@ -107,6 +147,20 @@ router.put("/user-update", authenticate, async (req, res) => {
   if (image.error) return send(res, image.status, image.error);
 
   const update = { name, contact, address };
+  if (req.user.userType === "agent") {
+    const agent = readAgentDetails(body);
+    if (agent.error) return send(res, 400, agent.error);
+    if (body.agency !== undefined) update.agency = agent.agency;
+    if (body.reraNumber !== undefined) update.reraNumber = agent.reraNumber;
+  }
+
+  let needsCheck = false;
+  if (isLister(req.user) && req.user.verified) {
+    const identity = (account) => [account.name ?? "", account.agency ?? "", account.reraNumber ?? ""].join("\n");
+    needsCheck = identity({ ...req.user.toObject(), ...update }) !== identity(req.user);
+    if (needsCheck) Object.assign(update, { verified: false, verifiedAt: null });
+  }
+
   if (password) update.password = await hashPassword(password);
   if (image.file) update.profile = await saveImage(image.file);
 
@@ -114,7 +168,14 @@ router.put("/user-update", authenticate, async (req, res) => {
   const user = await userModel.findByIdAndUpdate(req.user._id, update, { new: true });
   if (image.file) await removeImageIfUnused(oldProfile);
 
-  return send(res, 200, "Profile updated successfully.", user);
+  return send(
+    res,
+    200,
+    needsCheck
+      ? "Profile updated. Your name or agency details changed, so our team will verify your account again."
+      : "Profile updated successfully.",
+    user
+  );
 });
 
 // ---------------------------------------------------------- password reset

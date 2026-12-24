@@ -50,9 +50,10 @@ const getTransport = () => {
 
 let warnedOff = false;
 
-// Sends { to, subject, text, html }. Resolves once the SMTP server accepted
-// it; rejects if it didn't.
-export const sendMail = async ({ to, subject, text, html }) => {
+// Sends { to, subject, text, html } and optionally replyTo, the address that
+// answers go to. Resolves once the SMTP server accepted it; rejects if it
+// didn't.
+export const sendMail = async ({ to, replyTo, subject, text, html }) => {
   if (!mailConfigured()) {
     if (PRODUCTION) {
       if (!warnedOff) {
@@ -60,13 +61,15 @@ export const sendMail = async ({ to, subject, text, html }) => {
         console.warn("Emails are not sent: set SMTP_HOST (and SMTP_USER, SMTP_PASS) in the server's environment.");
       }
     } else {
-      console.log(`\n--- Email (not sent: SMTP_HOST is not set) ---\nTo: ${to}\nSubject: ${subject}\n\n${text}\n--- End of email ---\n`);
+      const replyLine = replyTo ? `\nReply-To: ${replyTo}` : "";
+      console.log(`\n--- Email (not sent: SMTP_HOST is not set) ---\nTo: ${to}${replyLine}\nSubject: ${subject}\n\n${text}\n--- End of email ---\n`);
     }
     return;
   }
   await getTransport().sendMail({
     from: sender(),
     to,
+    ...(replyTo && { replyTo }),
     subject,
     text,
     html,

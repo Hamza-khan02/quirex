@@ -9,7 +9,8 @@ import { VISIT_STATUS, formatDay, formatSlot, localDay } from '../../config/prop
 // Booking a visit to see a property in person, on its detail page. Users pick
 // a day and a free time; the admin then confirms or declines it. A user with
 // an upcoming visit sees it here instead of the form. Visitors are asked to
-// log in; admins, and properties already sold or rented, get nothing.
+// log in; admins, owners and agents, and properties already sold or rented,
+// get nothing.
 const ScheduleVisit = ({ property }) => {
   const id = useId();
   const user = getUser();
@@ -52,7 +53,7 @@ const ScheduleVisit = ({ property }) => {
     };
   }, [date, property._id, slotsVersion]);
 
-  if (user?.userType === 'admin' || property.isSold) return null;
+  if ((user && user.userType !== 'user') || property.isSold) return null;
 
   const pickDate = (value) => {
     setDate(value);

@@ -9,6 +9,7 @@ import {
   userModel,
   dealsByProperty,
   findByIds,
+  ACCOUNT_TYPES,
 } from "../model/table.js";
 import { authenticate, requireRole } from "../middleware/auth.js";
 import { send } from "../utils/http.js";
@@ -92,7 +93,8 @@ statsRoute.get("/admin-stats", adminOnly, async (req, res) => {
     requestModel.find(since, "_id").lean(),
     visitModel.find(since, "_id").lean(),
     contactModel.find(since, "_id").lean(),
-    userModel.find({ ...since, userType: "user" }, "_id").lean(),
+    // New accounts: buyers, owners and agents.
+    userModel.find({ ...since, userType: { $in: ACCOUNT_TYPES } }, "_id").lean(),
     dealsByProperty(),
     propertyModel.countDocuments(),
   ]);

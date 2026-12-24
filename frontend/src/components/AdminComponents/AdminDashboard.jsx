@@ -44,9 +44,14 @@ const AdminDashboard = () => {
     {
       label: 'Users',
       value: counts?.totalUsers,
-      note: counts?.blockedUsers ? `${counts.blockedUsers} blocked` : null,
+      // Owners and agents waiting to be verified come first: they need the
+      // admin.
+      note: [
+        counts?.unverifiedListers ? `${counts.unverifiedListers} to verify` : null,
+        counts?.blockedUsers ? `${counts.blockedUsers} blocked` : null,
+      ].filter(Boolean).join(' · ') || null,
       icon: <FaUsers />,
-      to: '/admin-user',
+      to: counts?.unverifiedListers ? '/admin-user?show=unverified' : '/admin-user',
     },
     {
       label: 'Enquiries',

@@ -25,8 +25,8 @@ const SERVICES = [
     icon: <FaHandshake />,
     tone: '',
     title: 'Sell a home',
-    text: `Want to sell or let your property? Tell us about it through the contact form and our team will get in touch to list it on ${SITE.name}.`,
-    link: { to: '/contact', label: 'Contact us' },
+    text: `Want to sell or let your property? Sign up as an owner or agent and tell us about it. Our team verifies you and lists it on ${SITE.name} under your name, so buyers can call or message you directly.`,
+    link: { to: '/register', label: 'Sign up as an owner' },
   },
 ];
 

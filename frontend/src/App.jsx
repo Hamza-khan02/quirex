@@ -31,6 +31,9 @@ import UserProfile from './components/userComponents/UserProfile';
 import UserWishlist from './components/userComponents/UserWishlist';
 import UserRequests from './components/userComponents/UserRequests';
 import UserVisits from './components/userComponents/UserVisits';
+import ListerListings from './components/listerComponents/ListerListings';
+import ListerMessages from './components/listerComponents/ListerMessages';
+import ListerProfile from './components/listerComponents/ListerProfile';
 import ProtectedRoute from './components/ProtectedRoute';
 import Aos from 'aos';
 import { useEffect } from 'react';
@@ -38,6 +41,8 @@ import 'aos/dist/aos.css'
 
 const adminOnly = (page) => <ProtectedRoute role="admin">{page}</ProtectedRoute>;
 const userOnly = (page) => <ProtectedRoute role="user">{page}</ProtectedRoute>;
+// Property owners and agents
+const listerOnly = (page) => <ProtectedRoute role={['owner', 'agent']}>{page}</ProtectedRoute>;
 
 function App() {
 
@@ -83,6 +88,10 @@ useEffect(()=>{
           <Route path='/user-visits' element={userOnly(<UserVisits />)} />
           <Route path='/user-bought' element={userOnly(<UserBoughtList />)} />
           <Route path='/user-profile' element={userOnly(<UserProfile />)} />
+          {/* Owner and agent routes */}
+          <Route path='/my-listings' element={listerOnly(<ListerListings />)} />
+          <Route path='/my-messages' element={listerOnly(<ListerMessages />)} />
+          <Route path='/my-profile' element={listerOnly(<ListerProfile />)} />
         </Routes>
         <Footer />
         <CompareBar />

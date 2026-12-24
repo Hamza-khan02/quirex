@@ -3,7 +3,7 @@ import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { FaArrowRight } from 'react-icons/fa6';
 import { IoLogOutOutline } from 'react-icons/io5';
 import Logo from '../common/Logo';
-import { getUser, clearSession } from '../../config/auth';
+import { getUser, clearSession, isLister } from '../../config/auth';
 
 const LINKS = {
   admin: [
@@ -24,6 +24,14 @@ const LINKS = {
     { to: '/user-visits', label: 'Visits' },
     { to: '/user-bought', label: 'My Properties' },
     { to: '/user-profile', label: 'Profile' },
+    { to: '/contact', label: 'Contact' },
+  ],
+  // Owners and agents
+  lister: [
+    { to: '/my-listings', label: 'My Listings' },
+    { to: '/my-messages', label: 'Messages' },
+    { to: '/property', label: 'Properties' },
+    { to: '/my-profile', label: 'Profile' },
     { to: '/contact', label: 'Contact' },
   ],
   guest: [
@@ -56,7 +64,7 @@ const NavBar = () => {
     navigate('/login');
   };
 
-  const role = user?.userType === 'admin' || user?.userType === 'user' ? user.userType : 'guest';
+  const role = user?.userType === 'admin' || user?.userType === 'user' ? user.userType : isLister(user) ? 'lister' : 'guest';
 
   return (
     <div className="dh-nav-wrap">

@@ -6,6 +6,7 @@ import {
   ratingSummaries,
   viewerContext,
   withStatus,
+  listerSummaries,
 } from "../model/table.js";
 import { authenticate, requireRole } from "../middleware/auth.js";
 import { send } from "../utils/http.js";
@@ -45,16 +46,17 @@ wishlistRoute.get("/wishlist", userOnly, async (req, res) => {
   const properties = await propertyModel.find({ _id: { $in: ids } });
   const byId = new Map(properties.map((p) => [String(p._id), p]));
 
-  const [deals, ratings, viewer] = await Promise.all([
+  const [deals, ratings, viewer, listers] = await Promise.all([
     dealsByProperty(ids),
     ratingSummaries(ids),
     viewerContext(req.user, ids),
+    listerSummaries(properties),
   ]);
 
   // Properties deleted since they were saved are left out.
   const data = ids
     .filter((id) => byId.has(id))
-    .map((id) => withStatus(byId.get(id), deals, ratings, viewer));
+    .map((id) => withStatus(byId.get(id), deals, ratings, viewer, listers));
   return send(res, 200, "Data fetched successfully.", data);
 });
 

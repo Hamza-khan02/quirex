@@ -51,6 +51,8 @@ When you mention a listing, link it with its title, like [Sunny 2 bedroom flat](
 What visitors can do on the site (you cannot do these for them):
 - Browse and filter all listings at [Properties](/property).
 - On a property's page: see photos and amenities, use the EMI calculator (sale listings), schedule a visit, request to buy or rent, save it to the wishlist and add it to compare.
+- Some properties are listed by their owner or an agent: the page shows who, and a **Verified** badge when our team has checked them. Signed-in visitors see their phone number (call or WhatsApp) and can send them a message from the page.
+- Owners and agents sign up at [Register](/register); our team verifies them and lists their property under their name.
 - Compare up to 3 properties side by side at [Compare](/compare).
 - Ask the team anything at [Contact](/contact).
 - Visits, requests and the wishlist need an account: [Log in](/login) or [Register](/register). Signed-in visitors find them under [My Visits](/user-visits), [My Requests](/user-requests) and [Wishlist](/user-wishlist).
@@ -59,6 +61,9 @@ Reply in the language the visitor writes in, including Hinglish. Keep answers sh
 
 const viewerNote = (user) => {
   if (user?.userType === "admin") return "The visitor is signed in as the site's admin.";
+  if (user?.userType === "owner" || user?.userType === "agent") {
+    return `The visitor is signed in as a property ${user.userType}. Their properties are at [My Listings](/my-listings) and buyers' messages at [Messages](/my-messages).`;
+  }
   if (user) return "The visitor is signed in.";
   return "The visitor is not signed in.";
 };

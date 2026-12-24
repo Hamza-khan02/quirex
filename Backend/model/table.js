@@ -18,6 +18,14 @@ export const AMENITIES = [
   "pet-friendly",
 ];
 
+// Kinds of account. "user" buys and rents; "owner" owns properties listed on
+// the site; "agent" lists properties for others; "admin" runs the site.
+// Owners and agents are the "listers": a property can be listed under one of
+// them, and buyers then contact them directly.
+export const LISTER_TYPES = ["owner", "agent"];
+export const ACCOUNT_TYPES = ["user", ...LISTER_TYPES];
+export const isLister = (user) => LISTER_TYPES.includes(user?.userType);
+
 const userSchema = new mongoose.Schema(
   {
     name: { type: String },
@@ -29,6 +37,15 @@ const userSchema = new mongoose.Schema(
     address: { type: String },
     profile: { type: String },
     userType: { type: String, default: "user" },
+    // Agents only, both optional: the agency they work for and their RERA
+    // registration number, which the admin can check before verifying them.
+    agency: { type: String },
+    reraNumber: { type: String },
+    // Owners and agents: set by the admin after checking who they are, and
+    // shown to buyers as a Verified badge. Changing the name, agency or RERA
+    // number takes it away until the admin checks again.
+    verified: { type: Boolean, default: false },
+    verifiedAt: { type: Date, default: null },
     // Blocked users cannot log in, and their existing sessions stop working.
     isBlocked: { type: Boolean, default: false },
     // Password reset by email: the SHA-256 of the emailed token (never the
@@ -88,11 +105,16 @@ const propertySchema = new mongoose.Schema(
     // featuredAt orders them, most recently featured first.
     featured: { type: Boolean, default: false },
     featuredAt: { type: Date, default: null },
+    // The owner or agent account the admin listed this property for, or
+    // null when the site's own team lists it. Buyers can call or message the
+    // lister directly.
+    listedBy: { type: String, default: null },
   },
   { timestamps: true }
 );
 
 propertySchema.index({ state: 1, city: 1, pincode: 1 });
+propertySchema.index({ listedBy: 1 });
 
 export const propertyModel = mongoose.model("properties", propertySchema);
 
@@ -220,6 +242,26 @@ visitSchema.index(
 
 export const visitModel = mongoose.model("visits", visitSchema);
 
+// A message from a user to the owner or agent of a property. The sender's
+// name, email and phone are copied in when it is sent, so the lister keeps
+// them even if the sender changes their profile later.
+const messageSchema = new mongoose.Schema(
+  {
+    propertyId: { type: String },
+    toUserId: { type: String },
+    fromUserId: { type: String },
+    name: { type: String },
+    email: { type: String },
+    contact: { type: String },
+    message: { type: String },
+    isRead: { type: Boolean, default: false },
+  },
+  { timestamps: true }
+);
+messageSchema.index({ toUserId: 1, _id: -1 });
+
+export const messageModel = mongoose.model("messages", messageSchema);
+
 // Loads documents by id and returns them as a Map keyed by the id string.
 // Invalid ids (older records can hold undefined) are skipped.
 export const findByIds = async (model, ids) => {
@@ -273,8 +315,38 @@ export const viewerContext = async (user, propertyIds) => {
   return {};
 };
 
-// A property as the API returns it: the stored fields plus whether it is
-// still available, its rating summary and the viewer flags above.
+// What buyers see about the owner or agent a property is listed under. The
+// phone number is only included for logged-in viewers (withContact).
+export const listerSummary = (user, { withContact = false } = {}) => {
+  const isAgent = user.userType === "agent";
+  return {
+    _id: String(user._id),
+    name: user.name,
+    type: user.userType,
+    agency: isAgent ? user.agency || "" : "",
+    reraNumber: isAgent ? user.reraNumber || "" : "",
+    profile: user.profile || "",
+    verified: Boolean(user.verified),
+    memberSince: user.createdAt ?? null,
+    ...(withContact && { contact: user.contact || "" }),
+  };
+};
+
+// The account a property can be listed under: an owner or agent that isn't
+// blocked. Null for anything else.
+export const findActiveLister = (id) =>
+  isObjectId(id) ? userModel.findOne({ _id: id, userType: { $in: LISTER_TYPES }, isBlocked: { $ne: true } }) : null;
+
+// Map of lister id -> listerSummary for the given properties. A property
+// listed by the site's team, or by an account that is now blocked, has no
+// entry and is shown as listed by the team.
+export const listerSummaries = async (properties, options) => {
+  const ids = [...new Set(properties.map((p) => p.listedBy).filter(isObjectId))];
+  if (!ids.length) return new Map();
+  const users = await userModel.find({ _id: { $in: ids }, userType: { $in: LISTER_TYPES }, isBlocked: { $ne: true } });
+  return new Map(users.map((user) => [String(user._id), listerSummary(user, options)]));
+};
+
 // Where to show a property on the map: its pin when the admin set one, else
 // the middle of its pincode, city or state ({ approximate: true }). Null
 // when it has no known place.
@@ -285,7 +357,10 @@ export const mapPointOf = (property) => {
   return placePoint({ state: property.state, city: property.city, pincode: property.pincode });
 };
 
-export const withStatus = (property, deals, ratings, viewer = {}) => {
+// A property as the API returns it: the stored fields plus whether it is
+// still available, its rating summary, the viewer flags above and who it is
+// listed by (`lister`, from listerSummaries; null for the site's team).
+export const withStatus = (property, deals, ratings, viewer = {}, listers = new Map()) => {
   const id = String(property._id);
   const deal = deals.get(id);
   return {
@@ -297,5 +372,6 @@ export const withStatus = (property, deals, ratings, viewer = {}) => {
     isSaved: viewer.saved?.has(id) ?? false,
     hasPendingRequest: viewer.requested?.has(id) ?? false,
     pendingRequests: viewer.pendingCounts?.get(id) ?? 0,
+    lister: listers.get(property.listedBy) ?? null,
   };
 };

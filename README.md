@@ -10,6 +10,8 @@ Users who forget their password get a reset link by email. Users are also emaile
 
 The search results can be shown on a map (List / Map), with a price tag on each property; tags that would cover each other become one tag that zooms in. Each property page has a map of its place, with links for directions. Admins can pin a property's exact spot by clicking the map in the property form; a property without a pin is shown at the middle of its pincode or city, marked as approximate.
 
+Property owners and agents have accounts of their own. They choose "Property owner" or "Agent" when they sign up (agents can add their agency and RERA registration number), and the admin checks them and marks them **Verified** from the Users page, which emails them. The admin lists a property under an owner or agent by picking them under "Listed by" in the property form. The property's page then shows who lists it, with a Verified badge or a note that they aren't verified yet, and search results say "Verified Agent · name". Logged-in visitors see the owner's or agent's phone number, with links to call or WhatsApp them, and users can send them a message from the page: the owner or agent gets it by email (replying answers the user) and under Messages, next to My Listings, where they see the properties listed under them. Changing their name, agency or RERA number takes the badge away until the admin checks again, and a blocked owner's or agent's properties show as listed by the site's team. Properties without an owner or agent are the team's, and questions about them still go through the Contact page.
+
 The compare list and the recently viewed list are kept in the browser (localStorage), so they work without logging in; each account has its own recently viewed list.
 
 - **Backend:** Express 5, MongoDB (Mongoose), JWT login, bcrypt password hashing (`Backend/`)
@@ -130,14 +132,14 @@ The admin hears about a user's request or visit for a property once every 30 min
 
 Both test suites need MongoDB running locally. They create their own databases named `quirex_test_*`, upload images to temporary folders, and delete everything afterwards. Your `quirex` database and `Backend/uploads` folder are never touched. To use a different MongoDB, set `TEST_MONGODB_URL` (for example `mongodb://127.0.0.1:27018`).
 
-**API tests** (`Backend/test/`) start the API and call it over HTTP. They cover registration, login and roles, injection attempts, uploads and photo galleries, buying and renting, concurrent approvals, site visits, amenities, search and filters, reviews, the wishlist, featured properties, the dashboard's chart numbers, CSV and Excel exports, places in India (states, cities, pincodes, searching by them, the map list, older properties), the dollar to rupee rate (against a fake rate service), password reset and the emails users and the admin get (against a fake mail server, so nothing is really sent), rate limits, CORS, image storage on Cloudinary (against a fake Cloudinary server, so no account is needed), and the AI assistant (against a fake Claude API, so no key is needed and nothing is billed).
+**API tests** (`Backend/test/`) start the API and call it over HTTP. They cover registration, login and roles, injection attempts, uploads and photo galleries, buying and renting, concurrent approvals, site visits, amenities, search and filters, reviews, the wishlist, featured properties, the dashboard's chart numbers, CSV and Excel exports, places in India (states, cities, pincodes, searching by them, the map list, older properties), the dollar to rupee rate (against a fake rate service), password reset and the emails users and the admin get (against a fake mail server, so nothing is really sent), owner and agent accounts (verification, listing properties under them, messages from users and who may read them), rate limits, CORS, image storage on Cloudinary (against a fake Cloudinary server, so no account is needed), and the AI assistant (against a fake Claude API, so no key is needed and nothing is billed).
 
 ```bash
 cd Backend
 npm test
 ```
 
-**Browser tests** (`e2e/`) start the API, the Vite dev server and a headless browser, and click through the site as a visitor, a user and an admin. They need the `Backend` and `frontend` dependencies installed. On Windows they use Microsoft Edge; elsewhere, install Chromium once with `npx playwright-core install chromium`, or set `PLAYWRIGHT_CHANNEL` to `chrome` or `msedge`. Screenshots are saved to `e2e/test-results/`.
+**Browser tests** (`e2e/`) start the API, the Vite dev server and a headless browser, and click through the site as a visitor, a user, an agent and an admin. They need the `Backend` and `frontend` dependencies installed. On Windows they use Microsoft Edge; elsewhere, install Chromium once with `npx playwright-core install chromium`, or set `PLAYWRIGHT_CHANNEL` to `chrome` or `msedge`. Screenshots are saved to `e2e/test-results/`.
 
 ```bash
 cd e2e
@@ -155,13 +157,13 @@ Logged-in requests send `Authorization: Bearer <token>`, using the token returne
 
 | Method | Route | Who |
 | --- | --- | --- |
-| POST | `/user-register` | Anyone (multipart, `profile` image required) |
+| POST | `/user-register` | Anyone (multipart, `profile` image required). `accountType` is `user` (buys or rents, the default), `owner` or `agent`; agents can send `agency` and `reraNumber`, both optional |
 | POST | `/login` | Anyone. Returns `{ token, user }` |
 | POST | `/forgot-password` | Anyone. `{ email }`; emails a reset link if an account uses it. Answers the same either way; `503` when email isn't set up in production |
 | POST | `/reset-password` | Anyone. `{ token, password }`; the token from the emailed link. Logs out every earlier login |
 | GET | `/health` | Anyone. `{ database: "connected" }` when the API and database are up |
 | GET | `/property-list` | Anyone. Search and filter, see below |
-| GET | `/property/:id` | Anyone. One property with `status` and `rating` |
+| GET | `/property/:id` | Anyone. One property with `status`, `rating` and `lister` (see below); logged-in viewers also get the lister's phone number (`lister.contact`) |
 | GET | `/property-batch` | Anyone. `?ids=a,b,c` (at most 12): those properties in that order, shaped like `/property-list` items; deleted ones are left out |
 | GET | `/property-map` | Anyone. The same filters as `/property-list`. Returns `{ items, total, unplaced, limited }`: up to 500 matching properties, each with a `mapPoint`. `unplaced` counts the matches with no known place |
 | GET | `/locations/states` | Anyone. India's 36 states and union territories: `[{ name, listings, lat, lng }]`. `listings` counts the site's properties there |
@@ -175,7 +177,12 @@ Logged-in requests send `Authorization: Bearer <token>`, using the token returne
 | POST | `/property/:id/reviews` | Users. `{ rating: 1-5, comment? }`; posting again updates your review |
 | POST | `/delete-review` | The review's author, or an admin |
 | POST | `/contact` | Anyone. `name`, `email`, `message`, optional `propertyId` |
-| PUT | `/user-update` | Logged in (own profile; password and picture optional) |
+| PUT | `/user-update` | Logged in (own profile; password and picture optional). Agents can change `agency` and `reraNumber`. A verified owner or agent who changes their name, agency or RERA number is no longer verified |
+| POST | `/property/:id/message` | Users. `{ message }` (up to 1000 characters) to the property's owner or agent, with the user's name, email and phone; they are emailed, and replying answers the user. `409` when the site's team lists the property |
+| GET | `/my-listings` | Owners and agents. `{ account, items }`: how buyers see them (`verified` as it is now) and the properties listed under them, each with `messages` and `unreadMessages` |
+| GET | `/my-messages` | Owners and agents. Messages users sent them, newest first, with `propertyTitle` |
+| POST | `/my-message-read` | Owners and agents. `{ _id, isRead }` for one of their messages |
+| POST | `/delete-my-message` | Owners and agents. `{ _id }` of one of their messages |
 | POST | `/buy` | Users. Sends a request to buy (sale listing) or rent (rental); the admin is emailed and approves it |
 | GET | `/my-requests` | Users. Their requests and the admin's decisions |
 | POST | `/cancel-request` | Users. `{ _id }` of their own pending request |
@@ -189,20 +196,21 @@ Logged-in requests send `Authorization: Bearer <token>`, using the token returne
 | GET | `/admin-visit-list` | Admin. Optional `?status=pending` (or confirmed, declined, cancelled) |
 | POST | `/admin-confirm-visit` | Admin. `{ _id, note? }`; the note is shown to the user. The user is emailed |
 | POST | `/admin-decline-visit` | Admin. `{ _id, note? }`; declines a pending visit or calls off a confirmed one. The user is emailed |
-| GET | `/admin-dashboard` | Admin. Counts, recent deals and recent enquiries |
+| GET | `/admin-dashboard` | Admin. Counts (`totalUsers` counts buyers, owners and agents; `unverifiedListers` the owners and agents waiting to be verified), recent deals and recent enquiries |
 | GET | `/admin-stats` | Admin. Numbers for the dashboard's charts: `?months=` (1-24, default 12) and `?tz=` (a time zone such as `Asia/Kolkata`, default UTC; months start at midnight there). Returns `months` (`"YYYY-MM"`, oldest first) and, per month, `sold`, `rented`, `salesValue`, `requests`, `visits`, `enquiries` and `users`; plus `listings` today (`available`, `sold`, `rented`) |
 | GET | `/admin-export/:dataset` | Admin. Downloads `properties`, `users`, `deals`, `requests`, `visits` or `enquiries` as a spreadsheet: `?format=csv` (default) or `xlsx`, and `?tz=` for the dates. CSV files are UTF-8 with a byte order mark, and text that starts like a formula (`=`, `+`, `-`, `@`) gets a leading `'` so spreadsheets don't run it. Errors come back as the usual JSON |
 | POST | `/admin-feature-property` | Admin. `{ _id, featured: true \| false }`; puts the property on the home page's Featured Properties or takes it off. At most 8 at once (409 past that) |
 | GET | `/admin-request-list` | Admin. Optional `?status=pending` (or approved, rejected, cancelled) |
 | POST | `/admin-approve-request` | Admin. `{ _id }`; sells or rents the property and rejects other pending requests for it. Each of those users is emailed |
 | POST | `/admin-reject-request` | Admin. `{ _id, note? }`; the note is shown to the user. The user is emailed |
-| POST | `/add-property` | Admin (multipart, `pic` cover image required; `gallery` takes up to 8 extra photos; `amenities` sent once per amenity; `featured` `"true"` features it). `state`, `city` and `pincode` (6 digits) place it; they are checked against India Post's directory, and a pincode alone is enough. Without them the place is worked out from `location` where it can be. `lat` and `lng` pin the exact spot (within India) |
-| PUT | `/update-property` | Admin (multipart with `_id`; `pic` optional; `gallery` adds photos and `removeGallery`, sent once per photo name, removes them; `amenities` replaces the list, so sending none clears it; `featured` `"true"` or `"false"`, left out keeps the current setting). `state`, `city` and `pincode` change the place, an empty `pincode` clears it; left out, the place stays. `lat` and `lng` both empty remove the pin |
+| POST | `/add-property` | Admin (multipart, `pic` cover image required; `gallery` takes up to 8 extra photos; `amenities` sent once per amenity; `featured` `"true"` features it). `state`, `city` and `pincode` (6 digits) place it; they are checked against India Post's directory, and a pincode alone is enough. Without them the place is worked out from `location` where it can be. `lat` and `lng` pin the exact spot (within India). `listedBy` is the id of the owner or agent it is listed for (not blocked), or empty for the site's team |
+| PUT | `/update-property` | Admin (multipart with `_id`; `pic` optional; `gallery` adds photos and `removeGallery`, sent once per photo name, removes them; `amenities` replaces the list, so sending none clears it; `featured` `"true"` or `"false"`, left out keeps the current setting). `state`, `city` and `pincode` change the place, an empty `pincode` clears it; left out, the place stays. `lat` and `lng` both empty remove the pin. `listedBy` changes who it is listed for (empty: the site's team); left out, it stays |
 | POST | `/delete-property` | Admin |
 | GET | `/admin-sold-list` | Admin |
 | POST | `/delete-sold-item` | Admin |
-| GET | `/admin-user-list` | Admin |
-| POST | `/admin-toggle-block` | Admin. `{ _id, isBlocked }`; blocked users can't log in |
+| GET | `/admin-user-list` | Admin. Buyers, owners and agents. `?type=` narrows it to `user`, `owner`, `agent` or `lister` (owners and agents); owners and agents carry `listings`, how many properties are listed under them |
+| POST | `/admin-toggle-block` | Admin. `{ _id, isBlocked }`; blocked users can't log in, and a blocked owner's or agent's properties show as the team's |
+| POST | `/admin-verify-user` | Admin. `{ _id, verified }` for an owner or agent: the Verified badge on their properties. They are emailed when verified |
 | GET | `/admin-contact-list` | Admin |
 | POST | `/admin-contact-read` | Admin. `{ _id, isRead }` |
 | POST | `/delete-contact` | Admin |
@@ -231,7 +239,7 @@ Logged-in requests send `Authorization: Bearer <token>`, using the token returne
 | `sort` | `newest` (default), `featured` (featured first, most recently featured first, then newest), `price_asc` or `price_desc` |
 | `page`, `limit` | Pagination; `limit` defaults to 12, at most 50 |
 
-It responds with `{ items, total, page, pages, limit }`. Each item has `status` (`available`, `sold` or `rented`), `featured`, `rating` (`{ average, count }`), its place (`location`, `city`, `state`, `pincode`, and `lat`/`lng` when pinned) and `mapPoint` (`{ lat, lng, approximate, level }`: the pin, or else the middle of its pincode, city or state, or `null`). When the request carries a login token, items also say whether that user saved the property (`isSaved`) or has a pending request for it (`hasPendingRequest`); for admins, `pendingRequests` counts the requests waiting for a decision.
+It responds with `{ items, total, page, pages, limit }`. Each item has `status` (`available`, `sold` or `rented`), `featured`, `rating` (`{ average, count }`), its place (`location`, `city`, `state`, `pincode`, and `lat`/`lng` when pinned) and `mapPoint` (`{ lat, lng, approximate, level }`: the pin, or else the middle of its pincode, city or state, or `null`). When the request carries a login token, items also say whether that user saved the property (`isSaved`) or has a pending request for it (`hasPendingRequest`); for admins, `pendingRequests` counts the requests waiting for a decision. `lister` is the owner or agent the property is listed for, `{ _id, name, type, agency, reraNumber, profile, verified, memberSince }`, or `null` when the site's team lists it.
 
 ### Upgrading an existing database
 

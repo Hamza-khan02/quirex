@@ -1,6 +1,6 @@
 import React from 'react';
 import { FaUser, FaEnvelope, FaKey } from "react-icons/fa";
-import { FaLocationDot } from "react-icons/fa6";
+import { FaLocationDot, FaBuilding, FaIdCard } from "react-icons/fa6";
 import { IoMdCall } from "react-icons/io";
 import { MdAddPhotoAlternate } from "react-icons/md";
 import { useForm } from 'react-hook-form';
@@ -12,23 +12,47 @@ import NavBar from './NavBar';
 import AuthLayout from '../common/AuthLayout';
 import { api } from '../../config/api';
 import { SITE } from '../../config/site';
+import { RERA_PATTERN } from '../../config/lister';
+
+// What the account is for. Owners and agents get properties listed under
+// their name and messages from buyers, once the admin lists them.
+const ACCOUNT_CHOICES = [
+  { value: 'user', label: 'Buy or rent', note: 'Save homes, book visits and send requests.' },
+  { value: 'owner', label: 'Property owner', note: 'Sell or let your own property.' },
+  { value: 'agent', label: 'Agent', note: 'List properties for your clients.' },
+];
 
 const schema = yup.object().shape({
+  accountType: yup.string().oneOf(ACCOUNT_CHOICES.map((choice) => choice.value)).required(),
   name: yup.string().required(),
   email: yup.string().email().required(),
   contact: yup.string().required(),
   password: yup.string().required().min(8).max(20),
   address: yup.string().required(),
-  profile: yup.mixed().test('required', 'Profile picture is required', (files) => files?.length > 0)
+  profile: yup.mixed().test('required', 'Profile picture is required', (files) => files?.length > 0),
+  // Agents only, both optional. Checked only while Agent is chosen: the
+  // fields are hidden otherwise, and an error there couldn't be seen.
+  agency: yup
+    .string()
+    .test('agency', 'The agency name can be 100 characters at most.', (value, { parent }) =>
+      parent.accountType !== 'agent' || (value ?? '').trim().length <= 100),
+  reraNumber: yup
+    .string()
+    .test('rera', 'Use letters, digits, spaces and / . - only (50 characters at most).', (value, { parent }) => {
+      const text = (value ?? '').trim();
+      return parent.accountType !== 'agent' || !text || (text.length <= 50 && RERA_PATTERN.test(text));
+    }),
 });
 
 const UserRegister = () => {
 
   const navigate = useNavigate();
-  const { register, handleSubmit, reset, formState: { errors },
+  const { register, handleSubmit, reset, watch, formState: { errors },
   } = useForm({
     resolver: yupResolver(schema),
+    defaultValues: { accountType: 'user', agency: '', reraNumber: '' },
   });
+  const accountType = watch('accountType');
 
 
   const handleRegister = async (data) => {
@@ -40,6 +64,11 @@ const UserRegister = () => {
       formData.append('password', data.password);
       formData.append('address', data.address);
       formData.append('profile', data.profile[0]);
+      formData.append('accountType', data.accountType);
+      if (data.accountType === 'agent') {
+        formData.append('agency', data.agency ?? '');
+        formData.append('reraNumber', data.reraNumber ?? '');
+      }
 
       const response = await api.post('/api/user-register', formData);
       if (response?.data?.code === 200) {
@@ -70,6 +99,27 @@ const UserRegister = () => {
       >
         <form onSubmit={handleSubmit(handleRegister)}>
           <div className="row g-3">
+            <fieldset className="col-12">
+              <legend className="form-label">I want to</legend>
+              <div className="dh-account-types">
+                {ACCOUNT_CHOICES.map((choice) => (
+                  <label key={choice.value} className="dh-account-type" htmlFor={`reg-type-${choice.value}`}>
+                    <input id={`reg-type-${choice.value}`} type="radio" value={choice.value} {...register('accountType')} />
+                    <span>
+                      <b>{choice.label}</b>
+                      <small>{choice.note}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {accountType !== 'user' && (
+                <p className="form-text mb-0">
+                  Our team checks your details and marks your account Verified. Then tell us about your property through the
+                  Contact page and we list it under your name, so buyers can call or message you directly.
+                </p>
+              )}
+            </fieldset>
+
             <div className="col-md-6">
               <label className="form-label" htmlFor="reg-name">Your Name</label>
               <div className="input-group">
@@ -123,6 +173,29 @@ const UserRegister = () => {
               </div>
               {errors.profile && <p className="text-danger">{errors.profile.message}</p>}
             </div>
+
+            {accountType === 'agent' && (
+              <>
+                <div className="col-md-6">
+                  <label className="form-label" htmlFor="reg-agency">Agency (optional)</label>
+                  <div className="input-group">
+                    <span className="input-group-text"><FaBuilding /></span>
+                    <input id="reg-agency" type="text" {...register('agency')} className="form-control" placeholder="The agency you work for" autoComplete="organization" />
+                  </div>
+                  {errors.agency && <p className="text-danger">{errors.agency.message}</p>}
+                </div>
+
+                <div className="col-md-6">
+                  <label className="form-label" htmlFor="reg-rera">RERA Number (optional)</label>
+                  <div className="input-group">
+                    <span className="input-group-text"><FaIdCard /></span>
+                    <input id="reg-rera" type="text" {...register('reraNumber')} className="form-control" placeholder="e.g. A51700012345" />
+                  </div>
+                  {errors.reraNumber && <p className="text-danger">{errors.reraNumber.message}</p>}
+                  <p className="form-text mb-0">Your state's real estate registration. It helps us verify you faster.</p>
+                </div>
+              </>
+            )}
 
             <div className="col-12 mt-4">
               <input type="submit" className="btn btn-login" value="Register" />

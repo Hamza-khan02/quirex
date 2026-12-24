@@ -761,7 +761,8 @@ thead.table-dark th {
   box-shadow: var(--dh-shadow-sm);
 }
 
-.dh-account-tabs a {
+.dh-account-tabs a,
+.dh-account-tabs button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -774,15 +775,28 @@ thead.table-dark th {
   transition: background 0.2s, color 0.2s;
 }
 
-.dh-account-tabs a:hover {
+.dh-account-tabs button {
+  border: 0;
+  background: transparent;
+}
+
+.dh-account-tabs a:hover,
+.dh-account-tabs button:hover {
   background: rgba(255, 255, 255, 0.8);
   color: var(--dh-ink);
 }
 
-.dh-account-tabs a.active {
+.dh-account-tabs a.active,
+.dh-account-tabs button.active {
   background: var(--dh-ink);
   color: #fff;
   box-shadow: 0 10px 20px -12px rgba(43, 42, 94, 0.9);
+}
+
+/* A count on a tab stays readable on the dark active tab too. */
+.dh-account-tabs .badge {
+  background: var(--dh-peach) !important;
+  color: var(--dh-ink) !important;
 }
 
 @media (max-width: 575.98px) {
@@ -944,6 +958,26 @@ thead.table-dark th {
 .dh-pcard-location svg {
   flex-shrink: 0;
   margin-top: 3px;
+}
+
+/* Who a property is listed by, under its place */
+.dh-pcard-lister {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: -6px 0 12px;
+  color: var(--dh-muted);
+  font-size: 0.8rem;
+}
+
+.dh-pcard-lister svg {
+  flex-shrink: 0;
+  color: #0B7A67;
+}
+
+.dh-pcard-lister b {
+  color: var(--dh-text);
+  font-weight: 600;
 }
 
 .dh-facts {

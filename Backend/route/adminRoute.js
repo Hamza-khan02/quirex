@@ -14,14 +14,21 @@ import {
   ratingSummaries,
   withStatus,
   mapPointOf,
+  listerSummaries,
+  findActiveLister,
+  isLister,
   PROPERTY_TYPES,
   LISTING_TYPES,
   AMENITIES,
   MAX_GALLERY,
   MAX_FEATURED,
+  ACCOUNT_TYPES,
+  LISTER_TYPES,
 } from "../model/table.js";
 import { authenticate, optionalAuth, requireRole } from "../middleware/auth.js";
 import { send } from "../utils/http.js";
+import { deliver } from "../utils/mail.js";
+import { accountVerifiedEmail } from "../utils/emails.js";
 import { str, strList, num, isObjectId } from "../utils/validate.js";
 import { propertyFilter, SORTS } from "../utils/propertySearch.js";
 import { rupeesToDollars } from "../utils/exchangeRate.js";
@@ -52,16 +59,18 @@ const featuredFields = (featured, current) => {
 const adminRoute = express.Router();
 const adminOnly = [authenticate, requireRole("admin")];
 
-// One property in API form: stored fields plus status, rating and the
-// viewer's flags (saved, requested, pending request count).
+// One property in API form: stored fields plus status, rating, the viewer's
+// flags (saved, requested, pending request count) and its owner or agent,
+// whose phone number logged-in viewers see.
 const presentProperty = async (property, viewerUser) => {
   const id = String(property._id);
-  const [deals, ratings, viewer] = await Promise.all([
+  const [deals, ratings, viewer, listers] = await Promise.all([
     dealsByProperty([id]),
     ratingSummaries([id]),
     viewerContext(viewerUser, [id]),
+    listerSummaries([property], { withContact: Boolean(viewerUser) }),
   ]);
-  return withStatus(property, deals, ratings, viewer);
+  return withStatus(property, deals, ratings, viewer, listers);
 };
 
 // A form field as text; numbers (from a JSON body) are accepted too.
@@ -69,8 +78,8 @@ const fieldText = (value) => (typeof value === "number" ? String(value) : str(va
 
 const NO_PLACE = { state: "", city: "", pincode: "" };
 
-// Validates the property form. Returns { fields, featured, place, pin } or
-// { error }.
+// Validates the property form. Returns { fields, featured, place, pin,
+// listedBy } or { error }.
 const readPropertyFields = (body = {}) => {
   const title = str(body.title);
   const description = str(body.description);
@@ -146,13 +155,30 @@ const readPropertyFields = (body = {}) => {
     }
   }
 
+  // The owner or agent account the property is listed for, or "" for the
+  // site's own team (null). Left out, an update keeps it. Whether the account
+  // can be used is checked by listerError.
+  let listedBy;
+  if (body.listedBy !== undefined) {
+    listedBy = str(body.listedBy) || null;
+    if (listedBy && !isObjectId(listedBy)) return { error: "Listed by must be an owner or agent account." };
+  }
+
   return {
     fields: { title, price, bedrooms, bathrooms, area: area ?? null, propertyType, listingType, description, location, amenities },
     featured: featuredText ? featuredText === "true" : undefined,
     place,
     pin,
+    listedBy,
   };
 };
+
+// Why a property can't be listed under `listedBy` (an id or null), or null
+// when it can: the account must be an owner or agent that isn't blocked.
+const listerError = async (listedBy) =>
+  listedBy && !(await findActiveLister(listedBy))
+    ? "Listed by must be an owner or agent account that isn't blocked."
+    : null;
 
 // Amenities from a query string: "parking,lift", or the parameter repeated.
 // Unknown names are ignored.
@@ -249,10 +275,14 @@ adminRoute.get("/property-list", optionalAuth, async (req, res) => {
     .skip((page - 1) * limit)
     .limit(limit);
   const ids = properties.map((p) => p._id);
-  const [ratings, viewer] = await Promise.all([ratingSummaries(ids), viewerContext(req.user, ids)]);
+  const [ratings, viewer, listers] = await Promise.all([
+    ratingSummaries(ids),
+    viewerContext(req.user, ids),
+    listerSummaries(properties),
+  ]);
 
   return send(res, 200, "Data fetched successfully.", {
-    items: properties.map((property) => withStatus(property, deals, ratings, viewer)),
+    items: properties.map((property) => withStatus(property, deals, ratings, viewer, listers)),
     total,
     page,
     pages,
@@ -322,12 +352,18 @@ adminRoute.get("/property-batch", optionalAuth, async (req, res) => {
   const properties = await propertyModel.find({ _id: { $in: ids } });
   const byId = new Map(properties.map((p) => [String(p._id), p]));
   const found = ids.filter((id) => byId.has(id));
-  const [deals, ratings, viewer] = await Promise.all([
+  const [deals, ratings, viewer, listers] = await Promise.all([
     dealsByProperty(found),
     ratingSummaries(found),
     viewerContext(req.user, found),
+    listerSummaries(properties),
   ]);
-  return send(res, 200, "Data fetched successfully.", found.map((id) => withStatus(byId.get(id), deals, ratings, viewer)));
+  return send(
+    res,
+    200,
+    "Data fetched successfully.",
+    found.map((id) => withStatus(byId.get(id), deals, ratings, viewer, listers))
+  );
 });
 
 // Public: one property, for the detail page and the admin edit form.
@@ -341,8 +377,10 @@ adminRoute.get("/property/:id", optionalAuth, async (req, res) => {
 // Multipart form: the property fields, `pic` (the cover photo, required) and
 // optionally `gallery`, one or more extra photos.
 adminRoute.post("/add-property", adminOnly, async (req, res) => {
-  const { fields, featured, place, pin, error } = readPropertyFields(req.body);
+  const { fields, featured, place, pin, listedBy, error } = readPropertyFields(req.body);
   if (error) return send(res, 400, error);
+  const badLister = await listerError(listedBy);
+  if (badLister) return send(res, 400, badLister);
   if (featured && (await featuredLimitReached())) return send(res, 409, tooManyFeatured);
 
   const image = getImage(req, "pic");
@@ -364,6 +402,7 @@ adminRoute.post("/add-property", adminOnly, async (req, res) => {
       ...(place ?? guessPlace(fields.location) ?? NO_PLACE),
       ...pin,
       ...featuredFields(featured),
+      listedBy: listedBy ?? null,
       pic,
       gallery,
     });
@@ -382,7 +421,7 @@ adminRoute.put("/update-property", adminOnly, async (req, res) => {
   const id = str(req.body?._id);
   if (!isObjectId(id)) return send(res, 400, "Invalid property id.");
 
-  const { fields, featured, place, pin, error } = readPropertyFields(req.body);
+  const { fields, featured, place, pin, listedBy, error } = readPropertyFields(req.body);
   if (error) return send(res, 400, error);
 
   const image = getImage(req, "pic");
@@ -392,6 +431,12 @@ adminRoute.put("/update-property", adminOnly, async (req, res) => {
 
   const property = await propertyModel.findById(id);
   if (!property) return send(res, 404, "Property not found.");
+  // Only a new lister is checked: a property whose lister was blocked since
+  // can still be edited without choosing someone else.
+  if (listedBy !== property.listedBy) {
+    const badLister = await listerError(listedBy);
+    if (badLister) return send(res, 400, badLister);
+  }
   if (await propertyModel.exists({ title: fields.title, _id: { $ne: id } })) {
     return send(res, 409, "Another property already has this title.");
   }
@@ -415,6 +460,7 @@ adminRoute.put("/update-property", adminOnly, async (req, res) => {
     ...place,
     ...pin,
     ...(featured !== undefined && featuredFields(featured, property)),
+    ...(listedBy !== undefined && { listedBy }),
     pic: newPic ?? oldPic,
     gallery: [...kept, ...added],
   });
@@ -468,6 +514,8 @@ adminRoute.get("/admin-dashboard", adminOnly, async (req, res) => {
     totalProperties,
     totalUsers,
     blockedUsers,
+    totalListers,
+    unverifiedListers,
     totalEnquiries,
     unreadEnquiries,
     totalReviews,
@@ -477,8 +525,12 @@ adminRoute.get("/admin-dashboard", adminOnly, async (req, res) => {
     latestEnquiries,
   ] = await Promise.all([
     propertyModel.countDocuments(),
-    userModel.countDocuments({ userType: "user" }),
-    userModel.countDocuments({ userType: "user", isBlocked: true }),
+    // Every account but the admins': buyers, owners and agents.
+    userModel.countDocuments({ userType: { $in: ACCOUNT_TYPES } }),
+    userModel.countDocuments({ userType: { $in: ACCOUNT_TYPES }, isBlocked: true }),
+    userModel.countDocuments({ userType: { $in: LISTER_TYPES } }),
+    // Owners and agents waiting for the admin to check them.
+    userModel.countDocuments({ userType: { $in: LISTER_TYPES }, verified: { $ne: true }, isBlocked: { $ne: true } }),
     contactModel.countDocuments(),
     contactModel.countDocuments({ isRead: false }),
     reviewModel.countDocuments(),
@@ -503,6 +555,8 @@ adminRoute.get("/admin-dashboard", adminOnly, async (req, res) => {
       availableProperties: totalProperties - soldProperties - rentedProperties,
       totalUsers,
       blockedUsers,
+      totalListers,
+      unverifiedListers,
       totalEnquiries,
       unreadEnquiries,
       totalReviews,
@@ -597,12 +651,33 @@ adminRoute.post("/delete-sold-item", adminOnly, async (req, res) => {
   return send(res, 200, "Record deleted. The property is available again.");
 });
 
+// Every account but the admins'. ?type= narrows the list: user (buyers and
+// tenants), owner, agent, or lister (owners and agents). Owners and agents
+// carry `listings`, how many properties are listed under them.
 adminRoute.get("/admin-user-list", adminOnly, async (req, res) => {
-  const users = await userModel.find({ userType: "user" });
-  return send(res, 200, "Data fetched successfully.", users);
+  const type = str(req.query?.type);
+  const types = !type ? ACCOUNT_TYPES : type === "lister" ? LISTER_TYPES : ACCOUNT_TYPES.includes(type) ? [type] : null;
+  if (!types) return send(res, 400, "type must be user, owner, agent or lister.");
+
+  const users = await userModel.find({ userType: { $in: types } });
+  const listerIds = users.filter(isLister).map((user) => String(user._id));
+  const rows = listerIds.length
+    ? await propertyModel.aggregate([
+        { $match: { listedBy: { $in: listerIds } } },
+        { $group: { _id: "$listedBy", count: { $sum: 1 } } },
+      ])
+    : [];
+  const listings = new Map(rows.map((row) => [row._id, row.count]));
+
+  const data = users.map((user) =>
+    isLister(user) ? { ...user.toJSON(), listings: listings.get(String(user._id)) ?? 0 } : user
+  );
+  return send(res, 200, "Data fetched successfully.", data);
 });
 
-// Body: { _id, isBlocked: true | false }. Only regular users can be blocked.
+// Body: { _id, isBlocked: true | false }. Buyers, owners and agents can be
+// blocked; admins can't. A blocked owner's or agent's properties are shown
+// as listed by the site's team until they are unblocked.
 adminRoute.post("/admin-toggle-block", adminOnly, async (req, res) => {
   const id = str(req.body?._id);
   const isBlocked = req.body?.isBlocked;
@@ -611,12 +686,33 @@ adminRoute.post("/admin-toggle-block", adminOnly, async (req, res) => {
   }
 
   const user = await userModel.findOneAndUpdate(
-    { _id: id, userType: "user" },
+    { _id: id, userType: { $in: ACCOUNT_TYPES } },
     { isBlocked },
     { new: true }
   );
   if (!user) return send(res, 404, "User not found.");
   return send(res, 200, isBlocked ? "User blocked." : "User unblocked.", user);
+});
+
+// Body: { _id, verified: true | false }. Marks an owner or agent as checked,
+// which shows a Verified badge with their properties, or takes the badge
+// away. They are emailed when they become verified.
+adminRoute.post("/admin-verify-user", adminOnly, async (req, res) => {
+  const id = str(req.body?._id);
+  const verified = req.body?.verified;
+  if (!isObjectId(id) || typeof verified !== "boolean") {
+    return send(res, 400, "A user id and verified (true or false) are required.");
+  }
+
+  const user = await userModel.findOne({ _id: id, userType: { $in: LISTER_TYPES } });
+  if (!user) return send(res, 404, "Owner or agent not found.");
+  const newlyVerified = verified && !user.verified;
+  if (verified !== user.verified) {
+    user.set({ verified, verifiedAt: verified ? new Date() : null });
+    await user.save();
+  }
+  if (newlyVerified) deliver(accountVerifiedEmail(user));
+  return send(res, 200, verified ? `${user.name} is verified.` : `${user.name} is no longer verified.`, user);
 });
 
 export default adminRoute;

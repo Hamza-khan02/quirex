@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { IoLocationOutline } from 'react-icons/io5';
 import { FaArrowRight } from 'react-icons/fa6';
 import { HiStar } from 'react-icons/hi2';
+import { MdVerified } from 'react-icons/md';
+import { listerTitle } from '../../config/lister';
 import StarRating from './StarRating';
 import WishlistButton from './WishlistButton';
 import CompareButton from './CompareButton';
@@ -42,6 +44,12 @@ const PropertyCard = ({ property, children, onWishlistChange }) => {
           <Link to={detailPath}>{property.title}</Link>
         </h3>
         <p className="dh-pcard-location"><IoLocationOutline aria-hidden="true" />{formatPlace(property)}</p>
+        {property.lister && (
+          <p className="dh-pcard-lister">
+            {property.lister.verified && <MdVerified aria-hidden="true" />}
+            <span>{listerTitle(property.lister)}</span> · <b>{property.lister.name}</b>
+          </p>
+        )}
         {property.rating?.count > 0 && (
           <p className="small mb-2">
             <StarRating value={property.rating.average} /> <span className="featuredp">({property.rating.count})</span>

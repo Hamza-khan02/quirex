@@ -23,6 +23,7 @@ import visitRoute from "./route/visitRoute.js";
 import assistantRoute from "./route/assistantRoute.js";
 import statsRoute from "./route/statsRoute.js";
 import exportRoute from "./route/exportRoute.js";
+import listerRoute from "./route/listerRoute.js";
 import { migrateProperties, migratePlaces } from "./utils/migrate.js";
 import { locationData } from "./utils/locations.js";
 import { updateExchangeRate } from "./utils/exchangeRate.js";
@@ -83,6 +84,7 @@ app.use("/api/user-register", limiter());
 app.use("/api/contact", limiter());
 app.use("/api/forgot-password", limiter());
 app.use("/api/reset-password", limiter());
+app.use("/api/property/:id/message", limiter());
 app.use(
   "/api/assistant/chat",
   limiter(ASSISTANT_RATE_LIMIT_MAX, "You have asked a lot of questions. Please try again in a few minutes.")
@@ -99,6 +101,7 @@ app.use("/api", visitRoute);
 app.use("/api", assistantRoute);
 app.use("/api", statsRoute);
 app.use("/api", exportRoute);
+app.use("/api", listerRoute);
 app.use("/api", locationRoute);
 app.use("/api", (req, res) => send(res, 404, "Route not found."));
 

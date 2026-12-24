@@ -9,6 +9,8 @@ import {
   findByIds,
   dealsByProperty,
   ratingSummaries,
+  isLister,
+  ACCOUNT_TYPES,
 } from "../model/table.js";
 import { authenticate, requireRole } from "../middleware/auth.js";
 import { send } from "../utils/http.js";
@@ -19,6 +21,7 @@ import { timeZoneFrom } from "./statsRoute.js";
 const exportRoute = express.Router();
 const adminOnly = [authenticate, requireRole("admin")];
 
+const ACCOUNT_NAMES = { user: "Buyer / tenant", owner: "Owner", agent: "Agent" };
 const capital = (text) => (text ? text[0].toUpperCase() + text.slice(1) : text);
 const yesNo = (value) => (value ? "Yes" : "No");
 // When a record was created. Older records may lack createdAt; every one
@@ -38,11 +41,16 @@ const DATASETS = {
     load: async () => {
       const properties = await propertyModel.find().sort({ _id: -1 });
       const ids = properties.map((p) => String(p._id));
-      const [deals, ratings] = await Promise.all([dealsByProperty(ids), ratingSummaries(ids)]);
+      const [deals, ratings, listers] = await Promise.all([
+        dealsByProperty(ids),
+        ratingSummaries(ids),
+        findByIds(userModel, properties.map((p) => p.listedBy)),
+      ]);
       return properties.map((property) => ({
         property,
         deal: deals.get(String(property._id)),
         rating: ratings.get(String(property._id)),
+        lister: listers.get(property.listedBy),
       }));
     },
     columns: [
@@ -63,6 +71,9 @@ const DATASETS = {
       { header: "Longitude", type: "number", value: (r) => r.property.lng },
       { header: "Amenities", value: (r) => (r.property.amenities ?? []).join(", ") },
       { header: "Featured", value: (r) => yesNo(r.property.featured) },
+      // The owner or agent it is listed for; blank when the site's team lists it.
+      { header: "Listed by", value: (r) => (r.lister ? `${r.lister.name} (${ACCOUNT_NAMES[r.lister.userType] ?? r.lister.userType})` : "") },
+      { header: "Lister verified", value: (r) => (r.lister ? yesNo(r.lister.verified) : "") },
       { header: "Photos", type: "number", value: (r) => 1 + (r.property.gallery?.length ?? 0) },
       { header: "Average rating", type: "number", value: (r) => r.rating?.average || null },
       { header: "Reviews", type: "number", value: (r) => r.rating?.count ?? 0 },
@@ -74,12 +85,17 @@ const DATASETS = {
 
   users: {
     sheet: "Users",
-    load: async () => (await userModel.find({ userType: "user" }).sort({ _id: -1 })).map((user) => ({ user })),
+    load: async () =>
+      (await userModel.find({ userType: { $in: ACCOUNT_TYPES } }).sort({ _id: -1 })).map((user) => ({ user })),
     columns: [
       { header: "Name", value: (r) => r.user.name },
       { header: "Email", value: (r) => r.user.email },
       { header: "Contact", value: (r) => r.user.contact },
       { header: "Address", value: (r) => r.user.address },
+      { header: "Account", value: (r) => ACCOUNT_NAMES[r.user.userType] ?? capital(r.user.userType) },
+      { header: "Agency", value: (r) => (r.user.userType === "agent" ? r.user.agency : "") },
+      { header: "RERA number", value: (r) => (r.user.userType === "agent" ? r.user.reraNumber : "") },
+      { header: "Verified", value: (r) => (isLister(r.user) ? yesNo(r.user.verified) : "") },
       { header: "Blocked", value: (r) => yesNo(r.user.isBlocked) },
       { header: "Joined", type: "date", value: (r) => added(r.user) },
       { header: "User ID", value: (r) => String(r.user._id) },

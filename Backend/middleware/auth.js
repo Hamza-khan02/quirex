@@ -70,7 +70,9 @@ export const optionalAuth = async (req, res, next) => {
   next();
 };
 
-export const requireRole = (role) => (req, res, next) =>
-  req.user?.userType === role
+// Lets the request through when the logged-in account is one of `roles`
+// ("user", "owner", "agent" or "admin").
+export const requireRole = (...roles) => (req, res, next) =>
+  roles.includes(req.user?.userType)
     ? next()
     : send(res, 403, "You are not allowed to do this.");

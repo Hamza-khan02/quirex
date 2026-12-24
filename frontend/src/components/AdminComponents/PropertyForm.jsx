@@ -7,7 +7,9 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { LuBath } from 'react-icons/lu';
 import PageHeader from '../common/PageHeader';
-import { getImageUrl } from '../../config/api';
+import { api, getImageUrl } from '../../config/api';
+import { SITE } from '../../config/site';
+import { LISTER_LABELS } from '../../config/lister';
 import { AmenityIcon } from '../common/Amenities';
 import LocationFields from '../common/LocationFields';
 import PinField from './PinField';
@@ -65,6 +67,8 @@ const buildSchema = (imageRequired) => yup.object().shape({
   // An array of ticked values (react-hook-form gives false when none are).
   amenities: yup.mixed(),
   featured: yup.boolean(),
+  // An owner's or agent's account id, or '' for the site's own team.
+  listedBy: yup.string(),
   // The map pin: both coordinates, a point in India, or neither.
   lat: yup
     .mixed()
@@ -112,8 +116,27 @@ const PropertyForm = ({
       description: defaultValues?.description ?? '',
       amenities: defaultValues?.amenities ?? [],
       featured: defaultValues?.featured ?? false,
+      listedBy: defaultValues?.listedBy ?? '',
     },
   });
+
+  // Owners and agents the property can be listed under. Blocked ones are
+  // left out, unless the property is already theirs.
+  const [listers, setListers] = useState(null);
+  useEffect(() => {
+    api.get('/api/admin-user-list?type=lister').then((response) => {
+      setListers(response?.data?.code == 200 ? response.data.data : []);
+    });
+  }, []);
+  const currentLister = defaultValues?.listedBy ?? '';
+  const listerOptions = (listers ?? []).filter((lister) => !lister.isBlocked || lister._id === currentLister);
+  const listerOptionLabel = (lister) =>
+    `${lister.name} (${[
+      LISTER_LABELS[lister.userType] ?? lister.userType,
+      lister.agency,
+      lister.verified ? 'verified' : 'not verified',
+      lister.isBlocked && 'blocked',
+    ].filter(Boolean).join(', ')})`;
   useEffect(() => {
     for (const name of [...PLACE_FIELDS, ...PIN_FIELDS]) register(name);
   }, [register]);
@@ -194,6 +217,7 @@ const PropertyForm = ({
     const amenities = Array.isArray(data.amenities) ? data.amenities : data.amenities ? [data.amenities] : [];
     for (const name of amenities) formData.append('amenities', name);
     formData.append('featured', data.featured ? 'true' : 'false');
+    formData.append('listedBy', data.listedBy ?? '');
     for (const file of newPhotos) formData.append('gallery', file);
     for (const name of removed) formData.append('removeGallery', name);
 
@@ -347,6 +371,25 @@ const PropertyForm = ({
                     <label htmlFor="pf-featured" className="form-check-label">Feature on the home page</label>
                   </div>
                   <p className="form-text mb-0">Featured properties are shown first under Featured Properties on the home page. Up to 8 at a time.</p>
+                </div>
+
+                <div className="col-md-8">
+                  <label htmlFor="pf-listedBy" className="form-label">Listed by</label>
+                  {/* Shown once the accounts are loaded, so the saved choice
+                      has its option to select. */}
+                  {listers ? (
+                    <select id="pf-listedBy" {...register('listedBy')} className="form-select">
+                      <option value="">{SITE.name} team</option>
+                      {listerOptions.map((lister) => (
+                        <option key={lister._id} value={lister._id}>{listerOptionLabel(lister)}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <select id="pf-listedBy" className="form-select" disabled><option>Loading owners and agents…</option></select>
+                  )}
+                  <p className="form-text mb-0">
+                    Buyers see the owner or agent on the property and can call or message them directly. With the team, questions come to you through the Contact page.
+                  </p>
                 </div>
 
                 <div className="col-md-6">

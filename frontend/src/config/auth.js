@@ -27,5 +27,29 @@ export const clearSession = () => {
   localStorage.removeItem(USER_KEY);
 };
 
-export const homePathFor = (user) =>
-  user?.userType === "admin" ? "/admin-dashboard" : "/user-property";
+// Owners and agents ("listers") have properties listed under their name and
+// get messages from buyers.
+export const LISTER_TYPES = ["owner", "agent"];
+export const isLister = (user) => LISTER_TYPES.includes(user?.userType);
+
+// How each kind of account is named on the site.
+export const ACCOUNT_LABELS = {
+  user: "Buyer / Tenant",
+  owner: "Property Owner",
+  agent: "Agent",
+  admin: "Administrator",
+};
+
+export const homePathFor = (user) => {
+  if (user?.userType === "admin") return "/admin-dashboard";
+  if (isLister(user)) return "/my-listings";
+  return "/user-property";
+};
+
+// Where "Back to properties" goes: the admin's list, the user's search, or
+// the public one (visitors, owners and agents).
+export const propertiesPathFor = (user) => {
+  if (user?.userType === "admin") return "/admin-list";
+  if (user?.userType === "user") return "/user-property";
+  return "/property";
+};

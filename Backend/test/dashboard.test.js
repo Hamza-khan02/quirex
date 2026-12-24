@@ -229,7 +229,7 @@ test("featured properties, dashboard stats and exports", async (t) => {
   const sheet = files.get("xl/worksheets/sheet1.xml")?.toString("utf8") ?? "";
   await check("xlsx: bold header row", sheet.includes('<c r="A1" s="1" t="inlineStr"><is><t>Title</t></is></c>'), sheet.slice(0, 600));
   await check("xlsx: text and numbers", sheet.includes("<t xml:space=\"preserve\">Lake Villa</t>") && /<c r="E\d+" s="3"><v>500000<\/v><\/c>/.test(sheet), sheet.slice(0, 1500));
-  await check("xlsx: dates are numbers with a date style", /<c r="T\d+" s="2"><v>\d+\.\d+<\/v><\/c>/.test(sheet));
+  await check("xlsx: dates are numbers with a date style", /<c r="V\d+" s="2"><v>\d+\.\d+<\/v><\/c>/.test(sheet));
   await check("xlsx: header stays in view, columns filterable", sheet.includes('state="frozen"') && sheet.includes("<autoFilter ref=\"A1:"));
   await check("xlsx: sheet named", files.get("xl/workbook.xml")?.toString("utf8").includes('<sheet name="Properties"'));
   res = await download("/api/admin-export/enquiries?format=xlsx");

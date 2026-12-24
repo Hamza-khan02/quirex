@@ -15,8 +15,10 @@ import ScheduleVisit from '../common/ScheduleVisit';
 import CompareButton from '../common/CompareButton';
 import AmenityList from '../common/Amenities';
 import RecentlyViewed from '../common/RecentlyViewed';
+import ListedBy from '../common/ListedBy';
+import ContactLister from '../common/ContactLister';
 import { api } from '../../config/api';
-import { getUser } from '../../config/auth';
+import { getUser, propertiesPathFor } from '../../config/auth';
 import { recordView } from '../../config/recent';
 import { PROPERTY_TYPES, LISTING_TYPES, STATUS_LABELS, labelFor, formatPrice, formatPlace } from '../../config/property';
 import RupeePrice from '../common/RupeePrice';
@@ -54,12 +56,6 @@ const PropertyLocation = ({ property }) => {
       )}
     </section>
   );
-};
-
-const backPathFor = (user) => {
-  if (user?.userType === 'admin') return '/admin-list';
-  if (user?.userType === 'user') return '/user-property';
-  return '/property';
 };
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -105,7 +101,7 @@ const PropertyDetail = () => {
           <div className="amenity-card dh-empty">
             <span className="dh-icon" aria-hidden="true"><IoHomeOutline /></span>
             <h2 className="h4">Property not found</h2>
-            <Link to={backPathFor(user)} className="dh-btn mt-3">Back to properties</Link>
+            <Link to={propertiesPathFor(user)} className="dh-btn mt-3">Back to properties</Link>
           </div>
         )}
 
@@ -115,7 +111,7 @@ const PropertyDetail = () => {
           <>
             <ol className="dh-breadcrumb" aria-label="Breadcrumb">
               <li><Link to="/">Home</Link></li>
-              <li><Link to={backPathFor(user)}>Properties</Link></li>
+              <li><Link to={propertiesPathFor(user)}>Properties</Link></li>
               <li aria-current="page">{property.title}</li>
             </ol>
 
@@ -164,15 +160,20 @@ const PropertyDetail = () => {
 
                 <div className="dh-detail-actions">
                   <BuyButton property={property} onBought={fetchProperty} />
-                  {user?.userType === 'admin' ? (
+                  {user?.userType === 'admin' && (
                     <Link to={`/admin-edit/${property._id}`} className="dh-btn">Edit Property</Link>
-                  ) : (
+                  )}
+                  {/* Questions about the team's own listings go through the
+                      Contact page; owners and agents are reached below. */}
+                  {user?.userType !== 'admin' && !property.lister && (
                     <Link to={`/contact?property=${property._id}`} className="dh-btn">Enquire About This Property</Link>
                   )}
                   <CompareButton property={property} variant="detail" />
                 </div>
 
-                <Link to={backPathFor(user)} className="dh-back-link"><FaArrowLeft aria-hidden="true" /> Back to properties</Link>
+                <ListedBy property={property} />
+
+                <Link to={propertiesPathFor(user)} className="dh-back-link"><FaArrowLeft aria-hidden="true" /> Back to properties</Link>
               </aside>
             </div>
 
@@ -189,10 +190,11 @@ const PropertyDetail = () => {
 
             <PropertyLocation property={property} />
 
-            {(property.listingType === 'sale' || (!property.isSold && user?.userType !== 'admin')) && (
+            {(property.listingType === 'sale' || (!property.isSold && (!user || user.userType === 'user'))) && (
               <div className="dh-detail-tools">
                 {property.listingType === 'sale' && <EmiCalculator price={property.price} />}
                 <ScheduleVisit property={property} />
+                <ContactLister key={property._id} property={property} />
               </div>
             )}
 
